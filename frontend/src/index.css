@@ -668,3 +668,92 @@ input[type='range'] {
   accent-color: var(--ink);
   cursor: pointer;
 }
+
+/* ---------- round (word / draw / guess / waiting) ---------- */
+.segs {
+  display: flex;
+  gap: 6px;
+}
+
+.segs i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.segs i.on {
+  background: var(--ink);
+}
+
+.note {
+  background: var(--yellow);
+  color: var(--on-note);
+  border-radius: 8px;
+  padding: 16px 18px;
+  transform: rotate(-1.2deg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 4px 2px;
+}
+
+.note.soft {
+  background: var(--yellow-soft);
+}
+
+.note .w {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.note .s {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.opt {
+  width: 100%;
+  text-align: left;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.opt[aria-pressed='true'] {
+  background: var(--yellow-soft);
+  border: 2px solid var(--ink);
+  color: var(--on-note);
+}
+
+.opt .chk {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ok);
+}

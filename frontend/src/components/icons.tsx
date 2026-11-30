@@ -100,6 +100,34 @@ const FillIcon = () => (
   </svg>
 )
 
+const CheckIcon = () => (
+  <svg className="chk" viewBox="0 0 22 22" aria-hidden="true">
+    <circle cx="11" cy="11" r="11" fill="#1E2330" />
+    <path
+      d="M6.5 11.5l3 3L16 8"
+      fill="none"
+      stroke="#fff"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+const FinishedIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="Finished">
+    <circle cx="13" cy="13" r="12" fill="#1F7A4D" />
+    <path
+      d="M8 13.5l3.6 3.6L18 10"
+      fill="none"
+      stroke="#fff"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 const LogoMark = () => (
   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
     <rect x="5" y="3" width="20" height="24" rx="3" fill="#FFD95A" stroke="#1E2330" strokeWidth="2" />
@@ -108,4 +136,17 @@ const LogoMark = () => (
   </svg>
 )
 
-export { ArrowIcon, BackIcon, ClearIcon, CopyIcon, CrossIcon, FillIcon, LogoMark, ShuffleIcon, UndoIcon, WarningIcon }
+export {
+  ArrowIcon,
+  BackIcon,
+  CheckIcon,
+  ClearIcon,
+  CopyIcon,
+  CrossIcon,
+  FillIcon,
+  FinishedIcon,
+  LogoMark,
+  ShuffleIcon,
+  UndoIcon,
+  WarningIcon,
+}
