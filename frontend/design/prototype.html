@@ -180,13 +180,6 @@ input[type=range]{flex:1; min-width:0; height:44px; margin:0; accent-color:var(-
 .btnrow{display:flex; gap:12px}
 .btnrow .btn:first-child{flex:1}
 .btnrow .btn:last-child{flex:2}
-.reveal .revleft,.reveal .revright{display:flex; flex-direction:column; gap:16px}
-/* Wide-screen reveal (tablet/TV): a fixed-width "who did what" column beside a larger page. */
-.phone[data-wide="true"]{width:100%; max-width:960px; min-height:640px}
-.phone[data-wide="true"] .screen.reveal{flex-direction:row; align-items:flex-start; gap:32px; padding:32px 40px 40px}
-.phone[data-wide="true"] .reveal .revleft{width:280px; flex:none}
-.phone[data-wide="true"] .reveal .revright{flex:1; min-width:0}
-.phone[data-wide="true"] .reveal .page{min-height:420px}
 
 /* ---------- done ---------- */
 .books{display:flex; justify-content:space-between; align-items:flex-end}
@@ -281,7 +274,7 @@ const fresh = () => ({
   draw:{round:1, color:0, custom:"#C8381F", customPicked:false, size:10, fill:false, ops:[], prevSkipped:false},
   wait:{mode:"offline"},
   guess:{text:"", prevSkipped:false},
-  rev:{i:0, book:0, wide:false, skipped:false},
+  rev:{i:0, book:0, skipped:false},
   mine:null
 });
 let S = fresh();
@@ -493,18 +486,14 @@ function viewReveal(){
     ? '<p class="hint" style="padding:0 16px">This page was left blank. '+p.who+' was skipped.</p>'
     : p.kind==="draw" ? '<div class="shot">'+p.html+'</div>'
     : '<div class="note'+(p.kind==="word"?'':' soft')+'"><span class="w">'+esc(p.text)+'</span></div>';
-  return '<section class="screen reveal">'+
-    '<div class="revleft">'+
-      '<div class="row between"><span style="font-family:var(--display);font-weight:700;font-size:22px">Jo\'s book</span><span class="pill">Book '+(S.rev.book+1)+' of '+totalBooks+'</span></div>'+
-      '<div class="row" style="gap:12px">'+av({name:p.who,fill:fillOf(p.who)},44)+'<div style="display:flex;flex-direction:column;gap:2px"><span class="eyebrow" style="color:var(--muted)">'+p.verb+'</span><span style="font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1">'+p.who+'</span></div></div>'+
-    '</div>'+
-    '<div class="revright">'+
-      '<div class="page">'+body+'</div>'+
-      '<div class="row" style="justify-content:center"><span style="font-size:14px;font-weight:600">Page '+(i+1)+' of '+pages.length+'</span><span class="dots" aria-hidden="true">'+pages.map((_,k)=>'<i class="'+(k<=i?'on':'')+'"></i>').join("")+'</span></div>'+
-      (host
-        ? '<div class="btnrow"><button class="btn ghost" data-act="rev-prev"'+(i===0?' disabled':'')+'>Back</button>'+(i<last?'<button class="btn" data-act="rev-next">Next page</button>':'<button class="btn solid" data-act="rev-book">'+bookLabel+'</button>')+'</div><p class="hint">You are the host, so everyone follows your pace. Tap and every phone changes together.</p>'
-        : '<div class="follow">Jo is turning the pages. This screen follows along.</div>')+
-    '</div>'+
+  return '<section class="screen">'+
+    '<div class="row between"><span style="font-family:var(--display);font-weight:700;font-size:22px">Jo\'s book</span><span class="pill">Book '+(S.rev.book+1)+' of '+totalBooks+'</span></div>'+
+    '<div class="row" style="gap:12px">'+av({name:p.who,fill:fillOf(p.who)},44)+'<div style="display:flex;flex-direction:column;gap:2px"><span class="eyebrow" style="color:var(--muted)">'+p.verb+'</span><span style="font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1">'+p.who+'</span></div></div>'+
+    '<div class="page">'+body+'</div>'+
+    '<div class="row" style="justify-content:center"><span style="font-size:14px;font-weight:600">Page '+(i+1)+' of '+pages.length+'</span><span class="dots" aria-hidden="true">'+pages.map((_,k)=>'<i class="'+(k<=i?'on':'')+'"></i>').join("")+'</span></div>'+
+    (host
+      ? '<div class="btnrow"><button class="btn ghost" data-act="rev-prev"'+(i===0?' disabled':'')+'>Back</button>'+(i<last?'<button class="btn" data-act="rev-next">Next page</button>':'<button class="btn solid" data-act="rev-book">'+bookLabel+'</button>')+'</div><p class="hint">You are the host, so everyone follows your pace. Tap and every phone changes together.</p>'
+      : '<div class="follow">Jo is turning the pages. This screen follows along.</div>')+
   '</section>';
 }
 
@@ -620,7 +609,7 @@ function rail(){
     '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
     '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+b("Wide screen",v==="reveal"&&S.rev.wide,"revwide","toggle")+'</span>'+
+    '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Waking up",S.banner==="waking","banner","waking")+'</span>'+
     '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
     '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
@@ -636,7 +625,6 @@ function render(){
   $("#proto").innerHTML = rail();
   document.body.style.paddingBottom = ($("#proto").offsetHeight + 16) + "px";
   if (S.theme==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme);
-  if (S.view==="reveal" && S.rev.wide) $("#app").setAttribute("data-wide","true"); else $("#app").removeAttribute("data-wide");
   cv = null; if (S.view==="draw") mountCanvas();
 }
 function go(view){ S.view = view; render(); window.scrollTo(0,0); }
@@ -684,7 +672,6 @@ document.addEventListener("click", ev => {
     if (k==="rev"){ S.rev.i=Number(a); return go("reveal"); }
     if (k==="revbook"){ S.rev.book = S.rev.book===PEOPLE.length-1 ? 0 : PEOPLE.length-1; return go("reveal"); }
     if (k==="revskip"){ S.rev.skipped = !S.rev.skipped; return go("reveal"); }
-    if (k==="revwide"){ S.rev.wide = !S.rev.wide; return go("reveal"); }
     if (k==="banner"){ S.banner = a||null; return render(); }
     if (k==="theme"){ S.theme=a; return render(); }
     return;

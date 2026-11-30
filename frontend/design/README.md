@@ -39,7 +39,7 @@ Everything is in `prototype.html`, top to bottom:
 | Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing, the previous page left blank (skipped) |
 | Waiting | A disconnected player the host can skip, after skipping, everyone done |
 | Guess | The previous page left blank (skipped) |
-| Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page, a wide-screen layout for tablet/TV |
+| Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page |
 | Banner | None, Reconnecting, "Waking things up" (shown on every in-game screen) |
 | Theme | Auto, Light, Dark |
 
