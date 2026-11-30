@@ -1,13 +1,545 @@
-/* Minimal reset only. The design tokens land in Step 8, once the UI design
-   has been approved. */
+/* Design tokens and primitives, lifted from frontend/design/prototype.html
+   (the visual source of truth). Keep this file and the prototype in sync:
+   a new colour or component class belongs in both, see
+   frontend/design/README.md. Only tokens and primitives Home/Lobby use are
+   here; later steps add the rest as their screens need them. */
+
+:root {
+  --paper: #faf6ee;
+  --card: #ffffff;
+  --ink: #1e2330;
+  --muted: #5e6472;
+  --line: #e4dccb;
+  --field: #8c8676;
+  --primary: #c8381f;
+  --on-primary: #ffffff;
+  --solid: #1e2330;
+  --on-solid: #ffffff;
+  --hero: #1e2330;
+  --on-hero: #ffffff;
+  --on-hero-muted: #c9ceda;
+  --yellow: #ffd95a;
+  --yellow-soft: #fff1b8;
+  --on-note: #1e2330;
+  --ok: #1f7a4d;
+  --bad: #b4322a;
+  --bad-soft: #fbe9e6;
+  --focus: #2b59c3;
+  --display: 'Space Grotesk', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14151a;
+    --card: #1e2028;
+    --ink: #f1ede3;
+    --muted: #a4aab8;
+    --line: #33363f;
+    --field: #7c8293;
+    --solid: #f1ede3;
+    --on-solid: #14151a;
+    --hero: #2a2e3b;
+    --ok: #4bc98a;
+    --bad: #f0776c;
+    --bad-soft: #2e1614;
+    --focus: #7fa2f7;
+    color-scheme: dark;
+  }
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--display);
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- app shell ----------
+   Mobile-first full-bleed; a centred column on wider screens (section 4 of
+   the UI design brief). Unlike the prototype, there is no phone-bezel
+   chrome here -- that is presentation furniture for reviewing the design,
+   not part of the real app. */
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+}
+
+.col {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 24px 28px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ---------- primitives ---------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.pill {
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+
+.code {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.h1 {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.h1.big {
+  font-size: 42px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  color: var(--muted);
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  filter: brightness(1.07);
+}
+
+.btn.solid {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--field);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.btn.sm {
+  width: auto;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.linkbtn {
+  height: 44px;
+  background: transparent;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.xbtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.xbtn svg * {
+  stroke: var(--muted);
+}
+
+/* ---------- fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inp {
+  height: 52px;
+  width: 100%;
+  border: 1.5px solid var(--field);
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 17px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.inp::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.inp[aria-invalid='true'] {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.inp.codein {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.err {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bad);
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.err svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* ---------- card and list ---------- */
+.card {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+}
+
+.card.pad {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.list {
+  overflow: hidden;
+}
+
+.list > .li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 8px 8px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.list > .li:first-child {
+  border-top: 0;
+}
+
+.av {
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--on-note);
+  width: 36px;
+  height: 36px;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tag {
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--yellow-soft);
+  color: var(--on-note);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.status.off i {
+  background: var(--field);
+}
+
+.seat {
+  width: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.follow {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ---------- banner ---------- */
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+  opacity: 0.9;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 3s;
+  }
+}
+
+/* ---------- home ---------- */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.chain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chain .c {
+  width: 96px;
+  height: 76px;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+}
+
+.chain .c.y {
+  background: var(--yellow);
+  color: var(--on-note);
+  transform: rotate(-2deg);
+}
+
+.chain .c.t {
+  background: #fff;
+  color: #1e2330;
+  border: 1.5px solid var(--line);
+  transform: rotate(2deg);
+}
+
+.chain .c.d {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  padding: 4px;
+}
+
+.chain .arr {
+  stroke: var(--muted);
+}
+
+/* ---------- lobby ---------- */
+.hero {
+  background: var(--hero);
+  color: var(--on-hero);
+  border-radius: 24px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero .eyebrow {
+  color: var(--on-hero-muted);
+}
+
+.hero .big {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+}
+
+.hero .copy {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--on-note);
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.hero small {
+  font-size: 14px;
+  color: var(--on-hero-muted);
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

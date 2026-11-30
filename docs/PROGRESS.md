@@ -10,8 +10,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 4 Rooms and realtime API
 - [x] 5 Durable games
 - [x] 6 Rate limits and abuse protection
-- [ ] 7 Design review gate  <- NEXT
-- [ ] 8 Frontend foundation and lobby
+- [x] 7 Design review gate
+- [ ] 8 Frontend foundation and lobby  <- NEXT
 - [ ] 9 Drawing canvas component
 - [ ] 10 Gameplay screens
 - [ ] 11 Reveal and finished screen
@@ -35,6 +35,7 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `api/rate_limit.py` (Step 6 PR): `SlidingWindowLimiter` (per-IP create/join/failed-join/ws-message rates) and `ConnectionCounter` (per-IP ws connections), bundled as `RateLimits` on `app.state`, built from new `Settings` fields; idle keys swept every 10 min.
 - `rooms/manager.py` (Step 6 PR): `RoomManager` takes `max_rooms`/`max_connections`; `create_room` raises `TooManyRooms` (-> HTTP 503) past the cap; `at_connection_capacity()` backs the global WebSocket cap.
 - `api/http.py`/`api/ws.py` (Step 6 PR): 429 + `Retry-After` for create/join/failed-join; WS closes with 4429 (connection caps) or 1008 (message flood); client IP comes from `request.client.host`/`websocket.client.host`, which only reflects the real address once uvicorn runs with `--proxy-headers --forwarded-allow-ips='*'` (deferred to Step 13's Dockerfile, noted in `step-06.md`).
+- `frontend/design/` (Step 7 PR): `prototype.html` (self-contained, clickable) and `README.md` are the visual/interaction source of truth from here on; update `prototype.html` in the same PR as any design-affecting feature, per the README's WIP/Main artifact publishing workflow.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
 - Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
