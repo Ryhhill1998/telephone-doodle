@@ -18,7 +18,7 @@ __all__ = ["Settings", "get_settings"]
 
 
 class Settings(BaseSettings):
-    """`ALLOWED_ORIGINS` and nothing else, for now.
+    """`ALLOWED_ORIGINS` plus Step 6's rate limits and abuse-protection caps.
 
     `None` means "unset" -- permissive, for local dev where the frontend talks
     to the API through Vite's proxy and there is no real cross-origin request
@@ -26,6 +26,16 @@ class Settings(BaseSettings):
     """
 
     allowed_origins: Annotated[frozenset[str] | None, NoDecode] = None
+
+    #: Step 6's suggested defaults. A normal game (one room, up to 10 joins)
+    #: stays well under every one of these.
+    rate_limit_create_room_per_minute: int = 5
+    rate_limit_join_per_minute: int = 20
+    rate_limit_failed_join_per_minute: int = 10
+    max_ws_connections_per_ip: int = 40
+    max_ws_messages_per_second: int = 20
+    max_rooms: int = 200
+    max_ws_connections_total: int = 1000
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

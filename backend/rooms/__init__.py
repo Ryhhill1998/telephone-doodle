@@ -9,7 +9,7 @@ models and the plain rows `storage` deals in. `api` never touches
 
 from game_engine import GameError, NotAllowed, Player, WrongPhase
 from rooms.codes import ALPHABET, CODE_LENGTH, generate_code
-from rooms.errors import InvalidToken, RoomError, RoomGone, RoomNotFound
+from rooms.errors import InvalidToken, RoomError, RoomGone, RoomNotFound, TooManyRooms
 from rooms.manager import Room, RoomManager
 
 __all__ = [
@@ -24,6 +24,7 @@ __all__ = [
     "RoomGone",
     "RoomManager",
     "RoomNotFound",
+    "TooManyRooms",
     "WrongPhase",
     "generate_code",
 ]

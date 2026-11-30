@@ -5,6 +5,8 @@ the lifetime of the process, and the `api` router (HTTP routes and the
 WebSocket handler, Step 4).
 """
 
+import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -12,9 +14,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api import router
+from api.rate_limit import RateLimits
 from rooms import RoomManager
 from settings import get_settings
 from storage import Database
+
+#: How often idle rate-limit keys (client IPs, connection tokens with no
+#: recent events) are swept out of memory.
+RATE_LIMIT_CLEANUP_INTERVAL_SECONDS = 600
 
 
 @asynccontextmanager
@@ -34,21 +41,38 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     that caused it, so closing every open socket with 1012 is all that is
     left to do before this instance goes away.
     """
+    settings = get_settings()
+
     database = Database.from_env()
     await database.connect()
     await database.create_schema()
     app.state.db = database
 
-    rooms = RoomManager(database)
+    rooms = RoomManager(
+        database, max_rooms=settings.max_rooms, max_connections=settings.max_ws_connections_total
+    )
     await rooms.start()
     app.state.rooms = rooms
+
+    rate_limits = RateLimits.from_settings(settings)
+    app.state.rate_limits = rate_limits
+    cleanup_task = asyncio.create_task(_rate_limit_cleanup_loop(rate_limits))
 
     try:
         yield
     finally:
+        cleanup_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await cleanup_task
         await rooms.stop()
         await rooms.close_all_rooms()
         await database.close()
+
+
+async def _rate_limit_cleanup_loop(rate_limits: RateLimits) -> None:
+    while True:
+        await asyncio.sleep(RATE_LIMIT_CLEANUP_INTERVAL_SECONDS)
+        rate_limits.evict_idle()
 
 
 app = FastAPI(title="Telephone Doodle API", lifespan=lifespan)

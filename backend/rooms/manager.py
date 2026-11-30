@@ -33,7 +33,7 @@ from starlette.websockets import WebSocket
 import game_engine
 from game_engine import Game, NotAllowed, Phase, Player, view_for
 from rooms.codes import generate_code
-from rooms.errors import InvalidToken, RoomGone, RoomNotFound
+from rooms.errors import InvalidToken, RoomGone, RoomNotFound, TooManyRooms
 from rooms.events import log_event
 from rooms.translate import finished_game_rows
 from storage import Database, GameStatus, RoomCodeTaken
@@ -86,6 +86,8 @@ class RoomManager:
         cleanup_interval: timedelta = CLEANUP_INTERVAL,
         stale_after: timedelta = GAME_STALE_AFTER,
         db_cleanup_interval: timedelta = DB_CLEANUP_INTERVAL,
+        max_rooms: int = 200,
+        max_connections: int = 1000,
     ) -> None:
         self._db = db
         self._rooms: dict[str, Room] = {}
@@ -93,6 +95,8 @@ class RoomManager:
         self._cleanup_interval = cleanup_interval
         self._stale_after = stale_after
         self._db_cleanup_interval = db_cleanup_interval
+        self._max_rooms = max_rooms
+        self._max_connections = max_connections
         self._cleanup_task: asyncio.Task[None] | None = None
         self._db_cleanup_task: asyncio.Task[None] | None = None
         #: One lock per in-flight load, so two requests racing to reconnect a
@@ -174,6 +178,9 @@ class RoomManager:
     # -- lobby ----------------------------------------------------------
 
     async def create_room(self, name: str) -> tuple[Room, Player, str]:
+        if len(self._rooms) >= self._max_rooms:
+            raise TooManyRooms(self._max_rooms)
+
         game_id: str | None = None
         code = ""
         for _ in range(CODE_ATTEMPTS):
@@ -195,6 +202,14 @@ class RoomManager:
         log_event("room_created", code=code)
         log_event("player_joined", code=code, seat=player.idx)
         return room, player, token
+
+    def total_connections(self) -> int:
+        """Open WebSocket connections across every room in memory (Step 6's
+        global cap on concurrent connections)."""
+        return sum(len(room.connections) for room in self._rooms.values())
+
+    def at_connection_capacity(self) -> bool:
+        return self.total_connections() >= self._max_connections
 
     def get_room(self, code: str) -> Room:
         """The room for this code if it is already in memory. Never loads."""
