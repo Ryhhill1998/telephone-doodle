@@ -60,7 +60,7 @@ interface GameState {
   submitted?: boolean
   previous?: PageView | null
   options?: string[]
-  word?: string
+  word?: string | null
   reveal?: RevealView
 }
 
