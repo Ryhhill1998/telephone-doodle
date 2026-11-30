@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { wsBaseUrl } from '../config'
-import { loadSession } from './session'
+import { clearSession, loadSession } from './session'
 import type { GameState, IncomingMessage, OutgoingMessage } from './types'
 
-type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed'
+/** `gone` and `removed` are terminal: the server will never accept this
+ * session again, so the saved seat is cleared and there is no reconnect. */
+type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'gone' | 'removed'
 
 const BASE_DELAY_MS = 500
 const MAX_DELAY_MS = 8_000
@@ -14,6 +16,13 @@ const MAX_DELAY_MS = 8_000
  * immediately rather than backing off, since the room is simply loading
  * fresh from the database. */
 const CLOSE_VERSION_RACE = 1012
+/** api/ws.py's close codes for a stale token and a room that no longer
+ * exists -- both mean this seat is gone for good. */
+const CLOSE_INVALID_TOKEN = 4401
+const CLOSE_ROOM_NOT_FOUND = 4404
+/** Also used for a bad `Origin`, but a legitimate client never sees that one
+ * in practice, so in this app 4403 means the host kicked this player. */
+const CLOSE_KICKED = 4403
 
 const backoffDelay = (attempt: number): number => Math.min(BASE_DELAY_MS * 2 ** attempt, MAX_DELAY_MS)
 
@@ -35,8 +44,15 @@ interface UseGameSocket {
  * rather than rely on this hook to reset itself.
  */
 const useGameSocket = (code: string): UseGameSocket => {
-  const session = loadSession()
-  const hasSession = session !== null && session.code === code
+  // Computed once at mount, not re-read every render: `code` is stable for
+  // the hook's lifetime (see the doc comment above), and re-deriving this
+  // from storage on every render would wrongly flip a just-set `gone` or
+  // `removed` status back to `closed` the instant that status clears the
+  // session itself.
+  const [hasSession] = useState(() => {
+    const existing = loadSession()
+    return existing !== null && existing.code === code
+  })
 
   const [state, setState] = useState<GameState | null>(null)
   const [connection, setConnection] = useState<ConnectionStatus>('connecting')
@@ -83,6 +99,17 @@ const useGameSocket = (code: string): UseGameSocket => {
     socket.onclose = (event: CloseEvent) => {
       socketRef.current = null
       if (unmountedRef.current) return
+
+      if (event.code === CLOSE_KICKED) {
+        clearSession()
+        setConnection('removed')
+        return
+      }
+      if (event.code === CLOSE_INVALID_TOKEN || event.code === CLOSE_ROOM_NOT_FOUND) {
+        clearSession()
+        setConnection('gone')
+        return
+      }
 
       setConnection('reconnecting')
       if (event.code === CLOSE_VERSION_RACE) {
