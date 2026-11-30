@@ -42,6 +42,12 @@ MAX_MESSAGE_BYTES = 200_000
 CLOSE_FORBIDDEN_ORIGIN = 4403
 CLOSE_ROOM_NOT_FOUND = 4404
 CLOSE_INVALID_TOKEN = 4401
+#: Step 6's connection caps (per-IP and global) have no reserved WebSocket
+#: close code of their own; this echoes HTTP 429 the same way 4403/4404/4401
+#: echo their HTTP counterparts.
+CLOSE_TOO_MANY_CONNECTIONS = 4429
+#: The standard "Policy Violation" code, as Step 6 specifies for a message flood.
+CLOSE_MESSAGE_RATE_LIMITED = 1008
 
 
 def _origin_allowed(settings: Settings, origin: str | None) -> bool:
@@ -56,6 +62,12 @@ def _origin_allowed(settings: Settings, origin: str | None) -> bool:
     return origin is not None and origin in settings.allowed_origins
 
 
+def _client_ip(websocket: WebSocket) -> str:
+    """See `api.http._client_ip` -- same reliance on `--proxy-headers`."""
+    assert websocket.client is not None
+    return websocket.client.host
+
+
 @router.websocket("/ws/{code}")
 async def room_socket(
     websocket: WebSocket,
@@ -68,6 +80,14 @@ async def room_socket(
         return
 
     rooms: RoomManager = websocket.app.state.rooms
+    rate_limits = websocket.app.state.rate_limits
+    ip = _client_ip(websocket)
+    if rooms.at_connection_capacity() or (
+        rate_limits.ws_connections_per_ip.count(ip) >= rate_limits.max_ws_connections_per_ip
+    ):
+        await websocket.close(code=CLOSE_TOO_MANY_CONNECTIONS)
+        return
+
     try:
         room, player = await rooms.authenticate(code.upper(), token)
     except RoomNotFound:
@@ -78,34 +98,49 @@ async def room_socket(
         return
 
     await websocket.accept()
-    await rooms.connect(room, player, websocket)
-    log_event("ws_connected", code=room.game.code, seat=player.idx)
-
+    rate_limits.ws_connections_per_ip.increment(ip)
     try:
-        while True:
-            raw = await websocket.receive_text()
-            if len(raw.encode("utf-8")) > MAX_MESSAGE_BYTES:
-                await _send_error(websocket, "message too large")
-                continue
+        await rooms.connect(room, player, websocket)
+        log_event("ws_connected", code=room.game.code, seat=player.idx)
 
-            try:
-                message = MESSAGE_ADAPTER.validate_json(raw)
-            except ValidationError:
-                await _send_error(websocket, "invalid message")
-                continue
+        try:
+            while True:
+                raw = await websocket.receive_text()
+                if not rate_limits.ws_messages.allow(player.token):
+                    await websocket.close(code=CLOSE_MESSAGE_RATE_LIMITED)
+                    await rooms.disconnect(room, player)
+                    log_event(
+                        "ws_closed",
+                        code=room.game.code,
+                        seat=player.idx,
+                        close_code=CLOSE_MESSAGE_RATE_LIMITED,
+                    )
+                    break
 
-            try:
-                await _dispatch(rooms, room, player, message)
-            except GameError as exc:
-                await _send_error(websocket, str(exc))
-            except RoomGone:
-                # Another instance won the version race; this instance has
-                # already dropped the room and closed every socket in it,
-                # this one included, so there is nothing left to receive.
-                break
-    except WebSocketDisconnect as exc:
-        await rooms.disconnect(room, player)
-        log_event("ws_closed", code=room.game.code, seat=player.idx, close_code=exc.code)
+                if len(raw.encode("utf-8")) > MAX_MESSAGE_BYTES:
+                    await _send_error(websocket, "message too large")
+                    continue
+
+                try:
+                    message = MESSAGE_ADAPTER.validate_json(raw)
+                except ValidationError:
+                    await _send_error(websocket, "invalid message")
+                    continue
+
+                try:
+                    await _dispatch(rooms, room, player, message)
+                except GameError as exc:
+                    await _send_error(websocket, str(exc))
+                except RoomGone:
+                    # Another instance won the version race; this instance has
+                    # already dropped the room and closed every socket in it,
+                    # this one included, so there is nothing left to receive.
+                    break
+        except WebSocketDisconnect as exc:
+            await rooms.disconnect(room, player)
+            log_event("ws_closed", code=room.game.code, seat=player.idx, close_code=exc.code)
+    finally:
+        rate_limits.ws_connections_per_ip.decrement(ip)
 
 
 async def _send_error(websocket: WebSocket, message: str) -> None:

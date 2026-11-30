@@ -22,6 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from api.rate_limit import SlidingWindowLimiter
 from main import app
 from settings import Settings, get_settings
 
@@ -260,3 +261,38 @@ def test_disallowed_origin_is_rejected() -> None:
         assert exc_info.value.code == 4403
     finally:
         app.dependency_overrides.pop(get_settings, None)
+
+
+def test_too_many_connections_from_one_ip_is_rejected() -> None:
+    with TestClient(app, client=("8.8.8.8", 0)) as client:
+        code, tokens = _setup_three_players(client)
+        client.app.state.rate_limits.max_ws_connections_per_ip = 1
+
+        with client.websocket_connect(f"/ws/{code}?token={tokens[0]}") as first:
+            first.receive_json()  # its own connect() broadcast
+
+            with (
+                pytest.raises(WebSocketDisconnect) as exc_info,
+                client.websocket_connect(f"/ws/{code}?token={tokens[1]}"),
+            ):
+                pass
+
+        assert exc_info.value.code == 4429
+
+
+def test_message_flood_closes_with_1008() -> None:
+    with TestClient(app, client=("7.7.7.7", 0)) as client:
+        code, tokens = _setup_three_players(client)
+        client.app.state.rate_limits.ws_messages = SlidingWindowLimiter(1, 60)
+
+        with client.websocket_connect(f"/ws/{code}?token={tokens[0]}") as websocket:
+            websocket.receive_json()  # its own connect() broadcast
+
+            websocket.send_json({"type": "shuffle_seats"})
+            websocket.receive_json()  # the one allowed message's broadcast
+
+            websocket.send_json({"type": "shuffle_seats"})
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                websocket.receive_json()
+
+        assert exc_info.value.code == 1008
