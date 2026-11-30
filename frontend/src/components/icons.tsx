@@ -63,6 +63,43 @@ const ArrowIcon = () => (
   </svg>
 )
 
+const UndoIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+    <path
+      d="M6 4L3 7l3 3M3 7h7a4 4 0 0 1 0 8H8"
+      fill="none"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+const ClearIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+    <path
+      d="M3.5 5h11M7 5V3.5h4V5M5 5l.7 9.5h6.6L13 5"
+      fill="none"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+const FillIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+    <path
+      d="M4 12l7-7 7 7-6 6a2 2 0 0 1-2.8 0L4 14.8a2 2 0 0 1 0-2.8zM4 12h14"
+      fill="none"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path className="fill" d="M19.5 14.5c1 1.4 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.5-1.6 1.5-3z" stroke="none" />
+  </svg>
+)
+
 const LogoMark = () => (
   <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
     <rect x="5" y="3" width="20" height="24" rx="3" fill="#FFD95A" stroke="#1E2330" strokeWidth="2" />
@@ -71,4 +108,4 @@ const LogoMark = () => (
   </svg>
 )
 
-export { ArrowIcon, BackIcon, CopyIcon, CrossIcon, LogoMark, ShuffleIcon, WarningIcon }
+export { ArrowIcon, BackIcon, ClearIcon, CopyIcon, CrossIcon, FillIcon, LogoMark, ShuffleIcon, UndoIcon, WarningIcon }
