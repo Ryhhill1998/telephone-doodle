@@ -12,8 +12,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 6 Rate limits and abuse protection
 - [x] 7 Design review gate
 - [x] 8 Frontend foundation and lobby
-- [ ] 9 Drawing canvas component  <- NEXT
-- [ ] 10 Gameplay screens
+- [x] 9 Drawing canvas component
+- [ ] 10 Gameplay screens  <- NEXT
 - [ ] 11 Reveal and finished screen
 - [ ] 12 End-to-end tests
 - [ ] 13 Packaging
@@ -38,6 +38,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `frontend/design/` (Step 7 PR): `prototype.html` (self-contained, clickable) and `README.md` are the visual/interaction source of truth from here on; update `prototype.html` in the same PR as any design-affecting feature, per the README's WIP/Main artifact publishing workflow.
 - `frontend/src/` (Step 8, 3 PRs): router (`/`, `/room/:code`), `config.ts`, design tokens in `index.css`; `game/useGameSocket` (auto-reconnect, terminal `gone`/`removed` statuses that clear the saved session), `game/types.ts`, `game/session.ts`, `game/api.ts`. Real Home (create/join/rejoin) and Lobby (seat order, shuffle, kick, Start) screens; `ConnectionBanner` and the "You were removed" screen. Only the `lobby` phase is wired up in `Room.tsx`; Word/Draw/Waiting/Guess/Reveal/Finished arrive in Steps 9-11.
 - Frontend code style: arrow functions only (no `function` declarations/expressions), every export grouped into one statement at the end of the file (working agreement rule 14).
+- Drawing canvas (Step 9, 2 PRs): pure helpers `lib/floodfill.ts` (scanline flood fill) and `lib/strokes.ts` (normalise/simplify/serialise/size, mirroring `MAX_OPERATIONS`/`MAX_POINTS` from `backend/api/schemas.py`); `components/canvasOps.ts` replays a `StrokeOp[]` onto a 2D context, shared by the editable `DrawingCanvas` and read-only `StrokeView` (which caches its rendered bitmap by the `strokes` reference). Not yet wired into `Room.tsx`/the game (Step 10).
+- Dev-only `/sandbox` route (gated on `import.meta.env.DEV`, stripped from the production bundle) for trying the canvas outside a running game.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
 - Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
