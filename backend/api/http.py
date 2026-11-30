@@ -53,7 +53,9 @@ def _too_many_requests(window_seconds: float) -> JSONResponse:
 
 
 @router.post("/api/rooms", response_model=CreateRoomResponse)
-async def create_room(body: CreateRoomRequest, request: Request) -> CreateRoomResponse | JSONResponse:
+async def create_room(
+    body: CreateRoomRequest, request: Request
+) -> CreateRoomResponse | JSONResponse:
     limits = _rate_limits(request)
     ip = _client_ip(request)
     if not limits.create_room.allow(ip):
