@@ -50,6 +50,7 @@ lists them.
 
 ```sh
 make db        # local Postgres in Docker (the backend tests need it)
+make dev       # Postgres, then the API and Vite dev server together
 make install   # backend and frontend dependencies
 make test      # backend and frontend suites
 make lint

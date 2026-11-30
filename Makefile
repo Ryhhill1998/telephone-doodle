@@ -65,6 +65,10 @@ dev-backend: ## Run the API with reload on http://127.0.0.1:8000
 dev-frontend: ## Run the Vite dev server (proxies /api and /ws to the backend)
 	$(NPM) run dev
 
+.PHONY: dev
+dev: db ## Start Postgres, then the API and Vite dev server together (Ctrl+C stops both; `make db-stop` stops Postgres)
+	$(MAKE) -j2 dev-backend dev-frontend
+
 # ---------------------------------------------------------------------------
 # Backend checks
 # ---------------------------------------------------------------------------
