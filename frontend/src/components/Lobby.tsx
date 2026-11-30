@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import type { GameState, OutgoingMessage } from '../game/types'
+import { AVATAR_COLORS } from './avatar'
 import { BackIcon, CopyIcon, CrossIcon, ShuffleIcon } from './icons'
 
 /** Section 1 of the product spec: "The host starts the game (min 3
  * players; no joining after start)." */
 const MIN_PLAYERS_TO_START = 3
-
-const AVATAR_COLORS = ['#FFD95A', '#BFD7FF', '#FFC9BC', '#CDEBC8', '#E3D4FF']
 
 interface LobbyProps {
   state: GameState
