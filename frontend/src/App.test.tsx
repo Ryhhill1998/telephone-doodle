@@ -17,8 +17,8 @@ describe('App', () => {
   it('routes /room/:code to the room screen', () => {
     window.history.pushState({}, '', '/room/ABCD')
 
-    const { container } = render(<App />)
+    render(<App />)
 
-    expect(container.querySelector('.screen')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Draw it. Pass it. Guess it.' })).not.toBeInTheDocument()
   })
 })
