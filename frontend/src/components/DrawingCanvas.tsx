@@ -38,16 +38,19 @@ const dotSizePx = (size: number): number => Math.round(4 + (size - 2) * (24 / 38
 interface DrawingCanvasProps {
   /** Called with the full `Strokes` payload after every committed change (stroke end, fill, undo, clear). */
   onChange?: (strokes: Strokes) => void
+  /** Seeds the drawing with a previously-saved draft (see `game/drafts.ts`). Only read on mount. */
+  initialStrokes?: Strokes
 }
 
-const DrawingCanvas = ({ onChange }: DrawingCanvasProps) => {
+const DrawingCanvas = ({ onChange, initialStrokes }: DrawingCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const offscreenRef = useRef<HTMLCanvasElement | null>(null)
   const baseImageRef = useRef<ImageData | null>(null)
   const currentOpRef = useRef<StrokeOp | null>(null)
   const activePointerIdRef = useRef<number | null>(null)
+  const hasPaintedInitialRef = useRef(false)
 
-  const [ops, setOps] = useState<StrokeOp[]>([])
+  const [ops, setOps] = useState<StrokeOp[]>(() => initialStrokes?.ops ?? [])
   const [selectedColor, setSelectedColor] = useState(PALETTE[0].hex)
   const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR)
   const [customPicked, setCustomPicked] = useState(false)
@@ -90,8 +93,13 @@ const DrawingCanvas = ({ onChange }: DrawingCanvasProps) => {
   }
 
   useEffect(() => {
-    repaint([])
-  }, [])
+    // Paint whatever `ops` started as. Guarded (rather than an empty deps
+    // array) so this still runs exactly once at mount even though `ops` is
+    // a genuine dependency of the effect body.
+    if (hasPaintedInitialRef.current) return
+    hasPaintedInitialRef.current = true
+    repaint(ops)
+  }, [ops])
 
   useEffect(() => {
     const canvas = canvasRef.current

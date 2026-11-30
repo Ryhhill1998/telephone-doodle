@@ -112,6 +112,22 @@ describe('DrawingCanvas', () => {
     expect(onChange.mock.calls.at(-1)?.[0].ops).toHaveLength(1)
   })
 
+  it('seeds the drawing from initialStrokes (draft restore)', () => {
+    const onChange = vi.fn()
+    const initialStrokes = {
+      v: 1 as const,
+      w: 800,
+      h: 600,
+      ops: [{ t: 'brush' as const, c: '#C8381F', s: 6, p: [[0.1, 0.1], [0.2, 0.2]] as Array<[number, number]> }],
+    }
+    render(<DrawingCanvas onChange={onChange} initialStrokes={initialStrokes} />)
+
+    expect(screen.getByRole('button', { name: 'Undo' })).not.toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(onChange.mock.calls.at(-1)?.[0].ops).toEqual([])
+  })
+
   it('clear removes every operation', () => {
     const onChange = vi.fn()
     render(<DrawingCanvas onChange={onChange} />)
