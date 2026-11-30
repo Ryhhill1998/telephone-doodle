@@ -2,7 +2,10 @@
 
 ### Step 8. Frontend foundation and lobby
 
-Branch `feat/lobby`. Requires Step 7 approved.
+Requires Step 7 approved. Built as 3 PRs, each its own branch: `feat/lobby`
+(routing, `config.ts`, design tokens), `feat/game-socket` (`game/types.ts`,
+`game/session.ts`, `useGameSocket`), then a third branch for the real Home
+and Lobby screens wired to the hook.
 
 - Routing (`react-router`): `/` (create or join) and `/room/:code`. The room page shows the right screen for the current phase. Firebase Hosting rewrites every path to `index.html`, so deep links work.
 - Config: `src/config.ts` reads `import.meta.env.VITE_API_URL` (empty in dev, so requests go through Vite's proxy) and derives the HTTP and `ws(s)://` base URLs from it.
