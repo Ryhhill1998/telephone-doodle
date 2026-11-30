@@ -11,8 +11,11 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
+from dataclasses import dataclass, field
 
-__all__ = ["ConnectionCounter", "SlidingWindowLimiter"]
+from settings import Settings
+
+__all__ = ["ConnectionCounter", "RateLimits", "SlidingWindowLimiter"]
 
 
 class SlidingWindowLimiter:
@@ -37,6 +40,11 @@ class SlidingWindowLimiter:
         self._window_seconds = window_seconds
         self._clock = clock
         self._events: dict[str, deque[float]] = defaultdict(deque)
+
+    @property
+    def window_seconds(self) -> float:
+        """For a `Retry-After` header: how long a client should wait."""
+        return self._window_seconds
 
     def allow(self, key: str) -> bool:
         window = self._prune(key)
@@ -87,3 +95,32 @@ class ConnectionCounter:
         self._counts[key] -= 1
         if self._counts[key] <= 0:
             del self._counts[key]
+
+
+@dataclass
+class RateLimits:
+    """Every limiter `api` needs, built once at startup and kept on
+    `app.state` for the life of the process."""
+
+    create_room: SlidingWindowLimiter
+    join: SlidingWindowLimiter
+    failed_join: SlidingWindowLimiter
+    ws_messages: SlidingWindowLimiter
+    max_ws_connections_per_ip: int
+    ws_connections_per_ip: ConnectionCounter = field(default_factory=ConnectionCounter)
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> RateLimits:
+        return cls(
+            create_room=SlidingWindowLimiter(settings.rate_limit_create_room_per_minute, 60),
+            join=SlidingWindowLimiter(settings.rate_limit_join_per_minute, 60),
+            failed_join=SlidingWindowLimiter(settings.rate_limit_failed_join_per_minute, 60),
+            ws_messages=SlidingWindowLimiter(settings.max_ws_messages_per_second, 1),
+            max_ws_connections_per_ip=settings.max_ws_connections_per_ip,
+        )
+
+    def evict_idle(self) -> None:
+        self.create_room.evict_idle()
+        self.join.evict_idle()
+        self.failed_join.evict_idle()
+        self.ws_messages.evict_idle()

@@ -7,7 +7,7 @@ right now"; these cover "there is no room or player to send it to", which
 
 from __future__ import annotations
 
-__all__ = ["InvalidToken", "RoomError", "RoomGone", "RoomNotFound"]
+__all__ = ["InvalidToken", "RoomError", "RoomGone", "RoomNotFound", "TooManyRooms"]
 
 
 class RoomError(Exception):
@@ -16,6 +16,10 @@ class RoomError(Exception):
 
 class RoomNotFound(RoomError):
     """No live room holds this code, and none can be loaded for it either."""
+
+
+class TooManyRooms(RoomError):
+    """The instance already holds `Settings.max_rooms` live rooms (Step 6)."""
 
 
 class RoomGone(RoomError):
