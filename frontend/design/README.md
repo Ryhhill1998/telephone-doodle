@@ -15,6 +15,8 @@ An older version of the design made with the Claude Design canvas (`https://clau
 
 ## How the file is organised
 
+The rainbow swatch in the colour palette opens the browser's native colour picker (`<input type="color">`). This is the approved design, not a placeholder — there is no bespoke in-app colour picker and no row of recent colours.
+
 Everything is in `prototype.html`, top to bottom:
 
 1. **Tokens** (`:root` at the top of `<style>`): colours, fonts, shadow. Light values on `:root`, dark values redefined under `prefers-color-scheme: dark` and `[data-theme="dark"]`. Every colour in the file comes from a token. The real app copies these as CSS custom properties.
@@ -97,7 +99,7 @@ A PR that does not change `prototype.html` publishes nothing.
 
 Add these here when they are designed, then remove them from this list:
 
-- The custom colour picker popover (the prototype uses the browser's native colour input)
+- A bespoke in-app colour picker (only if the native one proves a problem; it would be a design change)
 - A wide-screen layout for the reveal (tablet and TV)
 - Error and empty states for a lost connection during the reveal
 - Anything in the v1 backlog in `docs/plan/07-v1-backlog.md` (scoring, voting, highlights, a history page)
