@@ -9,8 +9,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 3 Storage layer
 - [x] 4 Rooms and realtime API
 - [x] 5 Durable games
-- [ ] 6 Rate limits and abuse protection  <- NEXT
-- [ ] 7 Design review gate
+- [x] 6 Rate limits and abuse protection
+- [ ] 7 Design review gate  <- NEXT
 - [ ] 8 Frontend foundation and lobby
 - [ ] 9 Drawing canvas component
 - [ ] 10 Gameplay screens
@@ -32,8 +32,10 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `api/` (Step 4 PR): HTTP routes (`api/http.py`) and the WebSocket route (`api/ws.py`), Pydantic message schemas in `api/schemas.py`. Routes are thin and call into `rooms`.
 - `settings.py`: `Settings` (pydantic-settings, `ALLOWED_ORIGINS`) with a cached `get_settings()` function injected via FastAPI's `Depends`; CORS and the WebSocket `Origin` check both read `allowed_origins`.
 - `rooms/` (Step 5 PR): every lobby/round/reveal action now persists through version-guarded `save_snapshot`; `RoomManager.get_or_load` rebuilds a room from Postgres when it's not in memory (per-code lock, 24h freshness); a lost version race raises `RoomGone`, drops the room and closes its sockets with 1012; an hourly + at-startup sweep deletes abandoned games; `main.py`'s lifespan shutdown closes every socket with 1012 on SIGTERM.
+- `api/rate_limit.py` (Step 6 PR): `SlidingWindowLimiter` (per-IP create/join/failed-join/ws-message rates) and `ConnectionCounter` (per-IP ws connections), bundled as `RateLimits` on `app.state`, built from new `Settings` fields; idle keys swept every 10 min.
+- `rooms/manager.py` (Step 6 PR): `RoomManager` takes `max_rooms`/`max_connections`; `create_room` raises `TooManyRooms` (-> HTTP 503) past the cap; `at_connection_capacity()` backs the global WebSocket cap.
+- `api/http.py`/`api/ws.py` (Step 6 PR): 429 + `Retry-After` for create/join/failed-join; WS closes with 4429 (connection caps) or 1008 (message flood); client IP comes from `request.client.host`/`websocket.client.host`, which only reflects the real address once uvicorn runs with `--proxy-headers --forwarded-allow-ips='*'` (deferred to Step 13's Dockerfile, noted in `step-06.md`).
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
-- Step 6: raise the per-IP concurrent WebSocket cap from 20 to 40.
 - Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
 - Step 14/15: Step 15 will fail its first `terraform apply` as written (Cloud Run needs a secret version that is only added in 15.4). Use a two-pass bootstrap: apply everything except the Cloud Run service, add the secret version by hand, then apply again.
