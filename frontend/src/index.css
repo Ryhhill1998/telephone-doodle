@@ -543,3 +543,128 @@ input {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* ---------- draw ---------- */
+.iconbtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--field);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.iconbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconbtn[aria-pressed='true'] {
+  background: var(--card);
+  border: 2px solid var(--ink);
+}
+
+.iconbtn svg * {
+  stroke: var(--ink);
+}
+
+.iconbtn svg .fill {
+  fill: var(--ink);
+}
+
+.canvaswrap {
+  border: 1.5px solid var(--field);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  line-height: 0;
+}
+
+.canvaswrap canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin: 0 -1px;
+}
+
+.sw {
+  height: 44px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.sw span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.sw.eraser span {
+  border-color: var(--field);
+}
+
+.sw[aria-pressed='true'] span {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--ink);
+}
+
+.sw input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dotbox {
+  width: 36px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.dotbox i {
+  display: block;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}

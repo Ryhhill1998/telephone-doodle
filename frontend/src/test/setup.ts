@@ -7,3 +7,14 @@ import { afterEach } from 'vitest'
 afterEach(() => {
   cleanup()
 })
+
+// jsdom has no ResizeObserver; DrawingCanvas/StrokeView only use it to resize
+// their canvas backing store, which component tests don't exercise.
+if (typeof ResizeObserver === 'undefined') {
+  class StubResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver
+}
