@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
  * Placeholder. The real phase-based rendering (lobby, round, reveal, ...)
  * arrives screen by screen across Steps 8-11.
  */
-export default function Room() {
+const Room = () => {
   const { code } = useParams<{ code: string }>()
 
   return (
@@ -13,3 +13,5 @@ export default function Room() {
     </section>
   )
 }
+
+export default Room
