@@ -1,14 +1,19 @@
-/**
- * Placeholder shell.
- *
- * Routing, the design tokens and the real screens arrive in Step 8, once the
- * UI design has been approved.
- */
+import { BrowserRouter, Route, Routes } from 'react-router'
+
+import Home from './pages/Home'
+import Room from './pages/Room'
+
 export default function App() {
   return (
-    <main>
-      <h1>Telephone Doodle</h1>
-      <p>Draw a word, guess the drawing, pass it on.</p>
-    </main>
+    <BrowserRouter>
+      <div className="app">
+        <div className="col">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/room/:code" element={<Room />} />
+          </Routes>
+        </div>
+      </div>
+    </BrowserRouter>
   )
 }
