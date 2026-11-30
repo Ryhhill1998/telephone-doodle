@@ -4,9 +4,9 @@
  * Keep this file in sync by hand when either changes.
  */
 
-export type Phase = 'lobby' | 'round' | 'reveal' | 'done'
+type Phase = 'lobby' | 'round' | 'reveal' | 'done'
 
-export interface PlayerView {
+interface PlayerView {
   idx: number
   name: string
   connected: boolean
@@ -14,21 +14,21 @@ export interface PlayerView {
   submitted: boolean
 }
 
-export interface StrokeOp {
+interface StrokeOp {
   t: 'brush' | 'fill'
   c: string
   s?: number
   p: Array<[number, number]>
 }
 
-export interface Strokes {
+interface Strokes {
   v: 1
   w: number
   h: number
   ops: StrokeOp[]
 }
 
-export interface PageView {
+interface PageView {
   kind: 'text' | 'strokes'
   author: number
   text: string | null
@@ -36,20 +36,20 @@ export interface PageView {
   skipped: boolean
 }
 
-export interface RevealBookView {
+interface RevealBookView {
   owner: number
   word: string
   pages: PageView[]
 }
 
-export interface RevealView {
+interface RevealView {
   book: number
   step: number
   books: RevealBookView[]
 }
 
 /** The personalised `state` message: always what this seat is allowed to see. */
-export interface GameState {
+interface GameState {
   phase: Phase
   code: string
   you: number
@@ -64,9 +64,9 @@ export interface GameState {
   reveal?: RevealView
 }
 
-export type IncomingMessage = { type: 'state' } & GameState | { type: 'error'; message: string }
+type IncomingMessage = ({ type: 'state' } & GameState) | { type: 'error'; message: string }
 
-export type OutgoingMessage =
+type OutgoingMessage =
   | { type: 'start' }
   | { type: 'shuffle_words' }
   | { type: 'pick_word'; text: string }
@@ -78,3 +78,16 @@ export type OutgoingMessage =
   | { type: 'skip_player'; player_id: number }
   | { type: 'shuffle_seats' }
   | { type: 'kick_player'; player_id: number }
+
+export type {
+  GameState,
+  IncomingMessage,
+  OutgoingMessage,
+  PageView,
+  Phase,
+  PlayerView,
+  RevealBookView,
+  RevealView,
+  StrokeOp,
+  Strokes,
+}

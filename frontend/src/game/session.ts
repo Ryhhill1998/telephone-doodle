@@ -6,12 +6,12 @@
 
 const STORAGE_KEY = 'td:seat'
 
-export interface Session {
+interface Session {
   code: string
   token: string
 }
 
-export function loadSession(): Session | null {
+const loadSession = (): Session | null => {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (raw === null) return null
 
@@ -31,10 +31,13 @@ export function loadSession(): Session | null {
   return null
 }
 
-export function saveSession(session: Session): void {
+const saveSession = (session: Session): void => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
 }
 
-export function clearSession(): void {
+const clearSession = (): void => {
   localStorage.removeItem(STORAGE_KEY)
 }
+
+export { clearSession, loadSession, saveSession }
+export type { Session }

@@ -4,7 +4,7 @@ import { wsBaseUrl } from '../config'
 import { loadSession } from './session'
 import type { GameState, IncomingMessage, OutgoingMessage } from './types'
 
-export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed'
+type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed'
 
 const BASE_DELAY_MS = 500
 const MAX_DELAY_MS = 8_000
@@ -15,11 +15,9 @@ const MAX_DELAY_MS = 8_000
  * fresh from the database. */
 const CLOSE_VERSION_RACE = 1012
 
-function backoffDelay(attempt: number): number {
-  return Math.min(BASE_DELAY_MS * 2 ** attempt, MAX_DELAY_MS)
-}
+const backoffDelay = (attempt: number): number => Math.min(BASE_DELAY_MS * 2 ** attempt, MAX_DELAY_MS)
 
-export interface UseGameSocket {
+interface UseGameSocket {
   state: GameState | null
   connection: ConnectionStatus
   send: (message: OutgoingMessage) => void
@@ -36,7 +34,7 @@ export interface UseGameSocket {
  * by `code` (React's documented way to reset state on an identity change)
  * rather than rely on this hook to reset itself.
  */
-export function useGameSocket(code: string): UseGameSocket {
+const useGameSocket = (code: string): UseGameSocket => {
   const session = loadSession()
   const hasSession = session !== null && session.code === code
 
@@ -141,3 +139,6 @@ export function useGameSocket(code: string): UseGameSocket {
 
   return { state, connection: hasSession ? connection : 'closed', send }
 }
+
+export { useGameSocket }
+export type { ConnectionStatus, UseGameSocket }
