@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telephone Doodle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+/* Layout concept: one phone-sized column, centred on a quiet stage, with a dark "prototype rail"
+   fixed to the bottom that jumps between screens and states. The rail is prototype furniture and
+   is never built. Everything else is the design. */
+:root{
+  --stage:#E9E2D1; --paper:#FAF6EE; --card:#FFFFFF;
+  --ink:#1E2330; --muted:#5E6472; --line:#E4DCCB; --field:#8C8676;
+  --primary:#C8381F; --on-primary:#FFFFFF;
+  --solid:#1E2330; --on-solid:#FFFFFF;
+  --hero:#1E2330; --on-hero:#FFFFFF; --on-hero-muted:#C9CEDA;
+  --yellow:#FFD95A; --yellow-soft:#FFF1B8; --on-note:#1E2330;
+  --ok:#1F7A4D; --bad:#B4322A; --bad-soft:#FBE9E6; --focus:#2B59C3;
+  --shadow:0 1px 2px rgba(30,35,48,.08), 0 18px 48px -18px rgba(30,35,48,.35);
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"Inter",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --stage:#0B0C10; --paper:#14151A; --card:#1E2028;
+    --ink:#F1EDE3; --muted:#A4AAB8; --line:#33363F; --field:#7C8293;
+    --solid:#F1EDE3; --on-solid:#14151A;
+    --hero:#2A2E3B;
+    --ok:#4BC98A; --bad:#F0776C; --bad-soft:#2E1614; --focus:#7FA2F7;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 48px -18px rgba(0,0,0,.8);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --stage:#0B0C10; --paper:#14151A; --card:#1E2028;
+  --ink:#F1EDE3; --muted:#A4AAB8; --line:#33363F; --field:#7C8293;
+  --solid:#F1EDE3; --on-solid:#14151A;
+  --hero:#2A2E3B;
+  --ok:#4BC98A; --bad:#F0776C; --bad-soft:#2E1614; --focus:#7FA2F7;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 48px -18px rgba(0,0,0,.8);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--stage); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased; padding-bottom:96px}
+h1,h2{margin:0; font-family:var(--display); text-wrap:balance}
+p{margin:0}
+button,input{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+
+/* ---------- phone ---------- */
+.stage{display:flex; justify-content:center; padding:24px 0}
+.phone{position:relative; width:390px; min-height:844px; background:var(--paper); border-radius:28px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column}
+.screen{flex:1; display:flex; flex-direction:column; gap:16px; padding:24px 24px 28px}
+.spacer{flex:1}
+@media (max-width:430px){
+  .stage{padding:0}
+  .phone{width:100%; border-radius:0; box-shadow:none; min-height:100vh}
+}
+
+/* ---------- primitives ---------- */
+.row{display:flex; align-items:center; gap:10px}
+.between{justify-content:space-between}
+.pill{font-size:14px; font-weight:600; background:var(--card); border:1.5px solid var(--line); border-radius:999px; padding:6px 14px; white-space:nowrap}
+.code{font-family:var(--display); font-weight:700; font-size:15px; letter-spacing:.14em; color:var(--muted)}
+.segs{display:flex; gap:6px}
+.segs i{flex:1; height:6px; border-radius:3px; background:var(--line)}
+.segs i.on{background:var(--ink)}
+.h1{font-size:30px; font-weight:700; line-height:1.1; letter-spacing:-.01em}
+.h1.big{font-size:42px; line-height:1.05; letter-spacing:-.02em}
+.sub{color:var(--muted)}
+.label{font-size:13px; font-weight:600; color:var(--muted)}
+.eyebrow{font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase}
+
+.btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; border-radius:14px; border:0; background:var(--primary); color:var(--on-primary); font-weight:600; font-size:17px; cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn.solid{background:var(--solid); color:var(--on-solid)}
+.btn.ghost{background:transparent; color:var(--ink); border:1.5px solid var(--field)}
+.btn.proto-link{background:transparent; color:var(--ink); border:2px dashed var(--field); font-size:15px; height:auto; min-height:48px; padding:8px 12px}
+.btn:disabled{opacity:.45; cursor:not-allowed; filter:none}
+.btn.sm{width:auto; height:44px; padding:0 14px; border-radius:12px; font-size:14px}
+.linkbtn{height:44px; background:transparent; border:0; font-size:15px; font-weight:600; text-decoration:underline; cursor:pointer}
+.iconbtn{width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; border:1.5px solid var(--field); border-radius:12px; background:transparent; cursor:pointer}
+.iconbtn:disabled{opacity:.4; cursor:not-allowed}
+.iconbtn[aria-pressed="true"]{background:var(--card); border:2px solid var(--ink)}
+.iconbtn svg *{stroke:var(--ink)}
+.iconbtn svg .fill{fill:var(--ink)}
+
+.field{display:flex; flex-direction:column; gap:6px}
+.inp{height:52px; width:100%; border:1.5px solid var(--field); border-radius:12px; padding:0 14px; font-size:17px; background:var(--card); color:var(--ink)}
+.inp::placeholder{color:var(--muted); opacity:.8}
+.inp[aria-invalid="true"]{border-color:var(--bad); background:var(--bad-soft)}
+.inp.codein{font-size:20px; font-weight:600; letter-spacing:.3em; text-transform:uppercase}
+.err{font-size:14px; font-weight:500; color:var(--bad); display:flex; gap:6px; align-items:flex-start}
+.err svg{flex:none; margin-top:3px}
+
+.card{background:var(--card); border:1.5px solid var(--line); border-radius:20px}
+.card.pad{padding:20px; display:flex; flex-direction:column; gap:14px}
+.list{overflow:hidden}
+.list > .li{display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 8px 8px 16px; border-top:1px solid var(--line)}
+.list > .li:first-child{border-top:0}
+.av{flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; color:var(--on-note); width:36px; height:36px}
+.name{font-size:16px; font-weight:600}
+.tag{font-size:12px; font-weight:600; background:var(--yellow-soft); color:var(--on-note); border-radius:999px; padding:3px 10px; white-space:nowrap}
+.status{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted)}
+.status i{width:8px; height:8px; border-radius:50%; background:var(--ok)}
+.status.off i{background:var(--field)}
+.seat{width:14px; font-size:13px; font-weight:600; color:var(--muted)}
+
+.note{background:var(--yellow); color:var(--on-note); border-radius:8px; padding:16px 18px; transform:rotate(-1.2deg); display:flex; flex-direction:column; gap:6px; margin:6px 4px 2px}
+.note.soft{background:var(--yellow-soft)}
+.note .w{font-family:var(--display); font-weight:700; font-size:28px; line-height:1.1}
+.note .s{font-size:14px; line-height:1.4}
+
+.banner{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 24px; background:var(--solid); color:var(--on-solid); font-size:14px; font-weight:600}
+.spin{width:16px; height:16px; border:2.5px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .8s linear infinite; flex:none; opacity:.9}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+
+/* ---------- home ---------- */
+.logo{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; font-size:19px}
+.chain{display:flex; align-items:center; justify-content:space-between}
+.chain .c{width:96px; height:76px; padding:10px; border-radius:6px; font-size:13px; font-weight:600; line-height:1.25; display:flex; align-items:center}
+.chain .c.y{background:var(--yellow); color:var(--on-note); transform:rotate(-2deg)}
+.chain .c.t{background:#fff; color:#1E2330; border:1.5px solid var(--line); transform:rotate(2deg)}
+.chain .c.d{background:#fff; border:1.5px solid var(--line); padding:4px}
+.chain .arr{stroke:var(--muted)}
+
+/* ---------- lobby ---------- */
+.hero{background:var(--hero); color:var(--on-hero); border-radius:24px; padding:20px 24px; display:flex; flex-direction:column; align-items:center; gap:10px}
+.hero .eyebrow{color:var(--on-hero-muted)}
+.hero .big{font-family:var(--display); font-weight:700; font-size:72px; line-height:1; letter-spacing:.12em; padding-left:.12em}
+.hero .copy{height:44px; padding:0 20px; border:0; border-radius:12px; background:var(--yellow); color:var(--on-note); font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; cursor:pointer}
+.hero small{font-size:14px; color:var(--on-hero-muted)}
+.xbtn{width:44px; height:44px; padding:0; border:0; background:transparent; border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer}
+.xbtn svg *{stroke:var(--muted)}
+
+/* ---------- word ---------- */
+.opt{width:100%; text-align:left; min-height:56px; padding:12px 16px; border-radius:14px; background:var(--card); border:1.5px solid var(--line); font-size:18px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--ink)}
+.opt[aria-pressed="true"]{background:var(--yellow-soft); border:2px solid var(--ink); color:var(--on-note)}
+.opt .chk{width:22px; height:22px; flex:none}
+
+/* ---------- draw ---------- */
+.canvaswrap{border:1.5px solid var(--field); border-radius:16px; overflow:hidden; background:#fff; line-height:0}
+.canvaswrap canvas{width:100%; aspect-ratio:4/3; display:block; touch-action:none; cursor:crosshair}
+.palette{display:grid; grid-template-columns:repeat(8,1fr); margin:0 -1px}
+.sw{height:44px; width:100%; padding:0; border:0; background:transparent; display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative}
+.sw span{width:30px; height:30px; border-radius:50%; border:2px solid transparent; box-sizing:border-box; pointer-events:none}
+.sw.eraser span{border-color:var(--field)}
+.sw[aria-pressed="true"] span{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--ink)}
+.sw input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
+.tools{display:flex; align-items:center; gap:6px}
+.dotbox{width:36px; height:44px; display:flex; align-items:center; justify-content:center; flex:none}
+.dotbox i{display:block; border-radius:50%; background:var(--ink)}
+input[type=range]{flex:1; min-width:0; height:44px; margin:0; accent-color:var(--ink); cursor:pointer}
+
+/* ---------- waiting ---------- */
+.bar{height:8px; border-radius:4px; background:var(--line); overflow:hidden}
+.bar i{display:block; height:100%; border-radius:4px; background:var(--ok)}
+.state svg{flex:none}
+
+/* ---------- guess / reveal ---------- */
+.shot{width:100%; aspect-ratio:4/3; background:#fff; border:1.5px solid var(--field); border-radius:16px; overflow:hidden; line-height:0}
+.shot svg,.shot img{width:100%; height:100%; display:block; object-fit:contain}
+.page{flex:1; display:flex; align-items:center; justify-content:center; background:var(--card); border:1.5px solid var(--line); border-radius:24px; padding:20px; min-height:280px}
+.page .note{width:100%; margin:0; padding:28px 22px; text-align:center}
+.page .note .w{font-size:34px; line-height:1.15}
+.page .shot{border-color:var(--line); border-radius:12px}
+.dots{display:flex; gap:6px}
+.dots i{width:10px; height:10px; border-radius:50%; background:var(--line)}
+.dots i.on{background:var(--ink)}
+.hint{font-size:13px; line-height:1.4; color:var(--muted); text-align:center}
+.follow{min-height:52px; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px 16px; border:1.5px solid var(--line); border-radius:14px; background:var(--card); font-size:15px; line-height:1.4; color:var(--muted)}
+.btnrow{display:flex; gap:12px}
+.btnrow .btn:first-child{flex:1}
+.btnrow .btn:last-child{flex:2}
+
+/* ---------- done ---------- */
+.books{display:flex; justify-content:space-between; align-items:flex-end}
+.book{display:flex; flex-direction:column; align-items:center; gap:6px; width:62px; font-size:13px; font-weight:600}
+.book .b{position:relative; width:62px; height:80px; border:2px solid var(--ink); border-radius:6px; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700; font-size:26px; color:var(--on-note)}
+.book .b::before{content:""; position:absolute; top:-2px; left:50%; width:2px; height:12px; background:var(--ink)}
+
+/* ---------- prototype rail ---------- */
+.proto{position:fixed; left:0; right:0; bottom:0; z-index:60; background:#101620; color:#C9D2DF; border-top:2px solid #2B3647; display:flex; align-items:center; gap:8px 14px; padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px)); flex-wrap:wrap; font-family:var(--body); font-size:11.5px; letter-spacing:.04em}
+.proto .tagp{text-transform:uppercase; font-weight:600; color:#8995A6; border:1px solid #2B3647; padding:2px 7px; border-radius:2px; white-space:nowrap}
+.proto .grp{display:flex; align-items:center; gap:5px; flex-wrap:wrap}
+.proto .glab{color:#8995A6; text-transform:uppercase; font-weight:600; margin-right:2px}
+.proto button{background:#1B2432; border:1px solid #2B3647; color:#C9D2DF; padding:3px 9px; border-radius:2px; cursor:pointer; font-size:11.5px; white-space:nowrap}
+.proto button:hover{background:#273246; border-color:#3E4C63}
+.proto button.on{background:#C8381F; border-color:#C8381F; color:#fff; font-weight:600}
+.proto .sp{flex:1}
+.proto .pnote{color:#8995A6; text-transform:none; letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="stage"><div class="phone" id="app"></div></div>
+<div class="proto" id="proto"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Data
+   ============================================================ */
+
+const PEOPLE = [
+  {name:"Jo",   fill:"#FFD95A"},
+  {name:"Dad",  fill:"#BFD7FF"},
+  {name:"Mia",  fill:"#FFC9BC"},
+  {name:"Theo", fill:"#CDEBC8"},
+  {name:"Nana", fill:"#E3D4FF"}
+];
+const WORD_SETS = [
+  ["Penguin on a skateboard","Birthday cake","Haunted house"],
+  ["Dancing robot","Pirate ship","Giant sandwich"],
+  ["Sleepy octopus","Space cat","Tiny dragon"]
+];
+// Fourteen presets, then the eraser, then a custom colour (the native colour input).
+const PALETTE = [
+  ["Black","#1E2330"],["Grey","#8C8676"],["Brown","#7A4B2A"],["Red","#C8381F"],
+  ["Pink","#F26B9B"],["Orange","#F08A24"],["Yellow","#FFD95A"],["Lime","#9BD13B"],
+  ["Green","#2E9B5B"],["Teal","#1FA8A0"],["Sky blue","#4FB3F0"],["Blue","#2B59C3"],
+  ["Purple","#7A4FC9"],["Skin","#F2C9A0"],["Eraser","#FFFFFF"],["Custom colour","#C8381F"]
+];
+const ERASER = 14, CUSTOM = 15;
+const CW = 800, CH = 600;
+const ROUNDS = 5;
+/* Shown in the prototype rail. Leave as "v0" in the repo; the WIP publish step swaps it for the branch name. */
+const REF = "v0";
+
+/* Sample drawings (SVG) used on the guess and reveal screens. */
+const SVG_PENGUIN = '<svg viewBox="0 0 800 600" role="img" aria-label="Drawing of a penguin standing on a skateboard"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="400" cy="270" rx="120" ry="160" stroke="#1E2330" stroke-width="10"/><path d="M330 300 Q400 470 470 300" stroke="#2B59C3" stroke-width="10"/><path d="M372 215 L400 255 L428 215 Z" stroke="#F08A24" stroke-width="10" fill="#F08A24"/><circle cx="365" cy="185" r="8" fill="#1E2330" stroke="#1E2330" stroke-width="4"/><circle cx="435" cy="185" r="8" fill="#1E2330" stroke="#1E2330" stroke-width="4"/><path d="M285 270 Q220 340 250 400" stroke="#1E2330" stroke-width="10"/><path d="M515 270 Q580 340 550 400" stroke="#1E2330" stroke-width="10"/><path d="M150 470 L650 470" stroke="#7A4FC9" stroke-width="16"/><circle cx="240" cy="515" r="24" stroke="#1E2330" stroke-width="10"/><circle cx="560" cy="515" r="24" stroke="#1E2330" stroke-width="10"/></g></svg>';
+const SVG_BIRD = '<svg viewBox="0 0 800 600" role="img" aria-label="Drawing of a bird standing on a surfboard riding a wave"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M80 480 Q160 420 240 480 T400 480 T560 480 T720 480" stroke="#2B59C3" stroke-width="10"/><path d="M200 430 L600 400" stroke="#C8381F" stroke-width="16"/><ellipse cx="400" cy="320" rx="90" ry="70" stroke="#1E2330" stroke-width="10"/><circle cx="500" cy="255" r="44" stroke="#1E2330" stroke-width="10"/><path d="M540 250 L592 268 L540 284 Z" fill="#F08A24" stroke="#F08A24" stroke-width="8"/><circle cx="512" cy="244" r="6" fill="#1E2330" stroke="#1E2330" stroke-width="4"/><path d="M330 320 Q280 270 245 295" stroke="#1E2330" stroke-width="10"/><path d="M380 388 L380 418 M430 386 L430 412" stroke="#F08A24" stroke-width="8"/></g></svg>';
+const SVG_DUCK = '<svg viewBox="0 0 800 600" role="img" aria-label="Drawing of a duck riding a big wave"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M60 470 Q150 330 260 430 Q330 480 400 430 Q500 340 600 430 Q680 490 740 440" stroke="#2B59C3" stroke-width="10"/><ellipse cx="400" cy="330" rx="100" ry="62" stroke="#1E2330" stroke-width="10"/><circle cx="500" cy="262" r="42" stroke="#1E2330" stroke-width="10"/><path d="M538 262 Q585 262 575 288 Q548 290 538 280 Z" fill="#F08A24" stroke="#F08A24" stroke-width="6"/><circle cx="510" cy="252" r="6" fill="#1E2330" stroke="#1E2330" stroke-width="4"/><path d="M330 320 Q300 280 270 300" stroke="#1E2330" stroke-width="10"/><path d="M380 340 Q410 300 450 345" stroke="#F08A24" stroke-width="8"/></g></svg>';
+
+/* Sample drawing for the Draw screen, expressed as the real operation list:
+   "s" = brush stroke, "f" = flood fill, coordinates are 0..1 fractions of the canvas. */
+const N = (x,y) => [x/CW, y/CH];
+function ell(cx,cy,rx,ry,color,size){
+  const pts = [];
+  for (let k=0;k<=48;k++){ const a = k/48*Math.PI*2; pts.push(N(cx+rx*Math.cos(a), cy+ry*Math.sin(a))); }
+  return {t:"s", color, size, pts};
+}
+const SAMPLE_OPS = [
+  ell(400,270,120,160,"#1E2330",10),
+  {t:"s",color:"#2B59C3",size:10,pts:[N(330,300),N(350,370),N(400,410),N(450,370),N(470,300)]},
+  {t:"s",color:"#F08A24",size:8,pts:[N(372,215),N(400,255),N(428,215),N(372,215)]},
+  {t:"s",color:"#1E2330",size:16,pts:[N(365,185)]},
+  {t:"s",color:"#1E2330",size:16,pts:[N(435,185)]},
+  {t:"s",color:"#7A4FC9",size:16,pts:[N(150,470),N(650,470)]},
+  ell(240,515,24,24,"#1E2330",10),
+  ell(560,515,24,24,"#1E2330",10),
+  {t:"f",color:"#4FB3F0",x:400/CW,y:150/CH},
+  {t:"f",color:"#FFD95A",x:400/CW,y:228/CH}
+];
+
+/* ============================================================
+   State
+   ============================================================ */
+
+const fresh = () => ({
+  view:"home", role:"host", banner:null, theme:"auto",
+  home:{joining:false, name:"", code:"", error:null, rejoin:false},
+  lobby:{n:5, order:null, removed:[], copied:false},
+  word:{set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]},
+  draw:{round:1, color:0, custom:"#C8381F", customPicked:false, size:10, fill:false, ops:[]},
+  wait:{mode:"offline"},
+  guess:{text:""},
+  rev:{i:0},
+  mine:null
+});
+let S = fresh();
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+
+const $ = (s,r) => (r||document).querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const av = (p,size) => '<span class="av" style="background:'+p.fill+(size?';width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*.42)+'px':'')+'">'+esc(p.name[0])+'</span>';
+const fillOf = n => (PEOPLE.find(p=>p.name===n)||PEOPLE[0]).fill;
+const ICON = {
+  warn:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l6.4 11.4H1.6L8 1.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.4v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  cross:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  copy:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><rect x="6" y="6" width="9" height="9" rx="2" fill="none" stroke="#1E2330" stroke-width="1.8"/><path d="M12 6V4.5A1.5 1.5 0 0 0 10.5 3h-6A1.5 1.5 0 0 0 3 4.5v6A1.5 1.5 0 0 0 4.5 12H6" fill="none" stroke="#1E2330" stroke-width="1.8"/></svg>',
+  shuffle:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 5h2.2c2.8 0 3.8 8 6.6 8h2.2M2.5 13h2.2c1 0 1.8-1 2.5-2.3M10.4 6.6C11 5.7 11.9 5 13.5 5h1M12.5 3l2 2-2 2M12.5 11l2 2-2 2" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  undo:'<svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M6 4L3 7l3 3M3 7h7a4 4 0 0 1 0 8H8" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  trash:'<svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M3.5 5h11M7 5V3.5h4V5M5 5l.7 9.5h6.6L13 5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bucket:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M4 12l7-7 7 7-6 6a2 2 0 0 1-2.8 0L4 14.8a2 2 0 0 1 0-2.8zM4 12h14" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path class="fill" d="M19.5 14.5c1 1.4 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.5-1.6 1.5-3z" stroke="none"/></svg>',
+  arrow:'<svg class="arr" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  back:'<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M18 11H4M10 5l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+function head(round){
+  const segs = Array.from({length:ROUNDS},(_,k)=>'<i class="'+(k<round?'on':'')+'"></i>').join("");
+  return '<div class="row between"><span class="pill">Round '+round+' of '+ROUNDS+'</span><span class="code">KQFM</span></div><div class="segs" aria-hidden="true">'+segs+'</div>';
+}
+function banner(){
+  if (!S.banner || S.view==="home" || S.view==="removed") return "";
+  const msg = S.banner==="reconnecting" ? "Reconnecting..." : "Waking things up. This can take a few seconds.";
+  return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>'+msg+'</div>';
+}
+
+/* ============================================================
+   Views
+   ============================================================ */
+
+function viewHome(){
+  const h = S.home;
+  const nameBad = h.error==="name", codeBad = h.error==="code";
+  const msg = h.error==="rate" ? "Too many tries. Wait a minute, then try again."
+            : h.error==="nocode" ? "We couldn't find that room. Check the code and try again." : "";
+  return '<section class="screen" style="padding-top:32px;gap:24px">'+
+    '<div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false"><rect x="5" y="3" width="20" height="24" rx="3" fill="#FFD95A" stroke="#1E2330" stroke-width="2"/><path d="M15 3v5M15 22v5" stroke="#1E2330" stroke-width="2.5" stroke-linecap="round"/><path d="M9 14c2-3 4 3 6 0s4 3 6 0" fill="none" stroke="#C8381F" stroke-width="2" stroke-linecap="round"/></svg>Telephone Doodle</div>'+
+    '<div style="display:flex;flex-direction:column;gap:12px"><h1 class="h1 big">Draw it. Pass it. Guess it.</h1><p class="sub">Pass the booklet around the family, one drawing and one guess at a time.</p></div>'+
+    '<div class="chain"><div class="c y">Penguin on a skateboard</div>'+ICON.arrow+'<div class="c d">'+SVG_PENGUIN.replace('<svg ','<svg width="100%" height="100%" aria-hidden="true" ')+'</div>'+ICON.arrow+'<div class="c t">A bird surfing?</div></div>'+
+    (h.rejoin ? '<div class="card pad" style="background:var(--yellow-soft);border-color:var(--yellow)"><p style="color:var(--on-note);font-weight:600">You are still in room KQFM.</p><button class="btn solid" data-act="rejoin">Rejoin room KQFM</button></div>' : '')+
+    '<div class="card pad">'+
+      '<div class="field"><label class="label" for="name">Your name</label><input class="inp" id="name" data-bind="home.name" maxlength="20" placeholder="e.g. Jo" value="'+esc(h.name)+'" autocomplete="off"'+(nameBad?' aria-invalid="true" aria-describedby="name-err"':'')+'>'+
+      (nameBad?'<p class="err" id="name-err" role="alert">'+ICON.warn+'Enter your name so the others know who you are.</p>':'')+'</div>'+
+      '<button class="btn" data-act="create">Create a room</button>'+
+      '<button class="linkbtn" data-act="toggle-join" aria-expanded="'+h.joining+'">'+(h.joining?'Cancel':'Have a code? Join a room')+'</button>'+
+      (h.joining ? '<div class="row" style="align-items:flex-start;gap:10px"><div class="field" style="flex:1"><label class="label" for="code">Room code</label><input class="inp codein" id="code" data-bind="home.code" maxlength="4" placeholder="KQFM" value="'+esc(h.code)+'" autocomplete="off"'+(codeBad?' aria-invalid="true" aria-describedby="code-err"':'')+'>'+
+        (codeBad?'<p class="err" id="code-err" role="alert">'+ICON.warn+'Enter the 4 letters.</p>':'')+'</div>'+
+        '<button class="btn solid" style="width:auto;padding:0 24px;margin-top:25px" data-act="join">Join</button></div>' : '')+
+      (msg ? '<p class="err" role="alert">'+ICON.warn+msg+'</p>' : '')+
+    '</div>'+
+    '<div class="spacer"></div><p class="hint" style="font-size:14px">3 to 10 players. Best on a phone or tablet.</p>'+
+  '</section>';
+}
+
+function lobbyList(){
+  const base = PEOPLE.slice(0, S.lobby.n).map(p=>p.name);
+  const order = (S.lobby.order || base).filter(n => base.includes(n) && !S.lobby.removed.includes(n));
+  base.forEach(n => { if (!order.includes(n) && !S.lobby.removed.includes(n)) order.push(n); });
+  return order.map(n => PEOPLE.find(p=>p.name===n));
+}
+function viewLobby(){
+  const host = S.role==="host", list = lobbyList(), ok = list.length >= 3;
+  const you = host ? "Jo" : "Mia";
+  const rows = list.map((p,i) => {
+    const tag = p.name===you ? (p.name==="Jo" ? "You, host" : "You") : (p.name==="Jo" ? "Host" : "");
+    return '<div class="li">'+
+      '<span class="seat">'+(i+1)+'</span>'+av(p)+'<span class="name">'+esc(p.name)+'</span>'+(tag?'<span class="tag">'+tag+'</span>':'')+
+      '<span class="spacer"></span><span class="status"><i></i>Online</span>'+
+      (host ? (p.name==="Jo" ? '<span style="width:44px"></span>' : '<button class="xbtn" data-act="remove" data-name="'+esc(p.name)+'" aria-label="Remove '+esc(p.name)+'">'+ICON.cross+'</button>') : '<span style="width:8px"></span>')+
+    '</div>';
+  }).join("");
+  return '<section class="screen" style="padding:16px 24px 24px">'+
+    '<div class="row between"><button class="xbtn" style="margin-left:-12px;width:44px" data-proto="view" data-arg="home" aria-label="Back to home">'+ICON.back+'</button><span style="font-size:17px;font-weight:600">Lobby</span><span style="width:44px"></span></div>'+
+    '<div class="hero"><span class="eyebrow">Room code</span><span class="big">KQFM</span><button class="copy" data-act="copy">'+ICON.copy+'<span>'+(S.lobby.copied?'Copied':'Copy code')+'</span></button><small>Everyone joins with this code</small></div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px">'+
+      '<div class="row"><h2 style="font-size:20px">Players</h2><span class="sub" style="font-size:14px">'+list.length+' of 10</span><span class="spacer"></span>'+
+      (host ? '<button class="btn ghost sm" data-act="shuffle-seats">'+ICON.shuffle+'Shuffle order</button>' : '')+'</div>'+
+      '<div class="card list">'+rows+'</div>'+
+      '<p class="hint" style="text-align:left">Books are passed down this list, and the last player passes to the first.'+(host?' Tap the cross to remove someone.':'')+'</p>'+
+    '</div>'+
+    '<div class="spacer"></div>'+
+    (host ? '<div style="display:flex;flex-direction:column;gap:10px;align-items:center"><button class="btn" data-act="start"'+(ok?'':' disabled')+'>Start game</button><p class="hint" style="font-size:14px">You need at least 3 players.</p></div>'
+          : '<div class="follow">Waiting for Jo to start the game.</div>')+
+  '</section>';
+}
+
+function viewWord(){
+  const w = S.word, set = WORD_SETS[w.set];
+  const cards = set.map((t,i) => {
+    const on = w.mode==="card" && w.sel===i;
+    return '<button class="opt" data-act="word-pick" data-i="'+i+'" aria-pressed="'+on+'"><span>'+esc(t)+'</span>'+
+      (on?'<svg class="chk" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#1E2330"/><path d="M6.5 11.5l3 3L16 8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>':'')+'</button>';
+  }).join("");
+  const canGo = w.mode==="card" || w.custom.trim().length>0;
+  return '<section class="screen">'+head(1)+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">Pick a word, then draw it</h1><p class="sub">You\'ll draw it on the next screen, then your book gets passed on. Make it fun, or make it weird.</p></div>'+
+    '<div style="display:flex;flex-direction:column;gap:10px">'+cards+'</div>'+
+    '<div><button class="btn ghost sm" data-act="word-shuffle">'+ICON.shuffle+'Shuffle words</button></div>'+
+    '<div class="field"><label class="label" for="own">Or type your own</label><input class="inp" id="own" data-bind="word.custom" maxlength="100" placeholder="A very sleepy octopus" value="'+esc(w.custom)+'" autocomplete="off"></div>'+
+    '<div class="spacer"></div><button class="btn" data-act="word-go"'+(canGo?'':' disabled')+'>Draw it</button>'+
+  '</section>';
+}
+
+function viewDraw(){
+  const d = S.draw, first = d.round===1;
+  const note = first
+    ? '<div class="note"><span class="eyebrow">Your word, now draw it</span><span class="w">'+esc(S.word.chosen)+'</span><span class="s">Everyone else only sees your drawing.</span></div>'
+    : '<div class="note soft"><span class="eyebrow">Draw this guess</span><span class="w">A bird on a surfboard</span><span class="s">Do your best. Wobbly lines are welcome.</span></div>';
+  const sw = PALETTE.map((c,i) => {
+    const hex = i===CUSTOM ? d.custom : c[1];
+    const bg = (i===CUSTOM && !d.customPicked) ? 'conic-gradient(#C8381F,#FFD95A,#2E9B5B,#2B59C3,#7A4FC9,#C8381F)' : hex;
+    const inner = '<span style="background:'+bg+'"></span>';
+    if (i===CUSTOM) return '<label class="sw" aria-label="Custom colour" aria-pressed="'+(d.color===i)+'">'+inner+'<input type="color" id="customcolor" value="'+d.custom+'" aria-label="Custom colour"></label>';
+    return '<button class="sw'+(i===ERASER?' eraser':'')+'" data-act="color" data-i="'+i+'" aria-label="'+c[0]+'" aria-pressed="'+(d.color===i)+'">'+inner+'</button>';
+  }).join("");
+  const dot = Math.round(4 + (d.size-2)*(24/38));
+  return '<section class="screen" style="gap:14px">'+head(d.round)+note+
+    '<div class="canvaswrap"><canvas id="cv" width="'+CW+'" height="'+CH+'" aria-label="Drawing canvas"></canvas></div>'+
+    '<div class="palette" role="group" aria-label="Colours">'+sw+'</div>'+
+    '<div class="tools">'+
+      '<button class="iconbtn" data-act="tool-fill" aria-label="Fill tool" aria-pressed="'+d.fill+'">'+ICON.bucket+'</button>'+
+      '<span class="dotbox" aria-hidden="true"><i id="dot" style="width:'+dot+'px;height:'+dot+'px"></i></span>'+
+      '<input type="range" id="size" name="size" min="2" max="40" value="'+d.size+'" aria-label="Brush size">'+
+      '<button class="iconbtn" id="undo" data-act="undo" aria-label="Undo"'+(d.ops.length?'':' disabled')+'>'+ICON.undo+'</button>'+
+      '<button class="iconbtn" id="clear" data-act="clear" aria-label="Clear drawing"'+(d.ops.length?'':' disabled')+'>'+ICON.trash+'</button>'+
+    '</div>'+
+    '<div class="spacer"></div><button class="btn" data-act="draw-done">Done</button>'+
+  '</section>';
+}
+
+function waitPlayers(){
+  const host = S.role==="host", m = S.wait.mode;
+  // [name, state, status text]; "you" is Jo for the host view and Mia for the player view.
+  const you = host ? "Jo" : "Mia";
+  const all = m==="alldone";
+  return PEOPLE.map(p => {
+    let st, text;
+    if (all) { st="done"; text="Done"; }
+    else if (p.name==="Jo" || p.name==="Dad") { st="done"; text="Done"; }
+    else if (p.name==="Mia") { st = host ? "working" : "done"; text = host ? "Drawing" : "Done"; }
+    else if (p.name==="Theo") { st = m==="skipped" ? "done" : "offline"; text = m==="skipped" ? "Skipped, blank page" : "Disconnected"; }
+    else { st="working"; text="Drawing"; }
+    if (all) st="done";
+    if (p.name===you && st==="done") text = "Done (you)";
+    return {p, st, text};
+  });
+}
+function viewWaiting(){
+  const host = S.role==="host", rows = waitPlayers();
+  const done = rows.filter(r=>r.st==="done").length;
+  const html = rows.map(({p,st,text}) => {
+    let end = "";
+    if (st==="done") end = '<svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="Finished"><circle cx="13" cy="13" r="12" fill="#1F7A4D"/><path d="M8 13.5l3.6 3.6L18 10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    else if (st==="working") end = '<span class="spin" style="width:24px;height:24px;color:var(--ink)" role="img" aria-label="Still working"></span>';
+    else end = host ? '<button class="btn sm" style="background:transparent;color:var(--primary);border:1.5px solid var(--primary)" data-act="skip">Skip</button>' : '<span class="status off"><i></i>Offline</span>';
+    return '<div class="li" style="padding:8px 16px;min-height:64px">'+av(p)+'<div style="display:flex;flex-direction:column;gap:2px"><span class="name">'+esc(p.name)+'</span><span class="status" style="font-size:13px">'+esc(text)+'</span></div><span class="spacer"></span>'+end+'</div>';
+  }).join("");
+  return '<section class="screen">'+head(1)+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">Nice one! Waiting for everyone</h1><p class="sub">The round ends when every page is in. No rush.</p></div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:600">'+done+' of 5 finished</span><div class="bar" aria-hidden="true"><i style="width:'+(done*20)+'%"></i></div></div>'+
+    '<div class="card list">'+html+'</div>'+
+    (host ? '<p class="hint" style="text-align:left">As host, you can skip anyone who has lost their connection. They get a blank page.</p>' : '')+
+    '<div class="spacer"></div><button class="btn proto-link" data-proto="view" data-arg="guess">Prototype only: everyone is done, next round</button>'+
+  '</section>';
+}
+
+function viewGuess(){
+  const t = S.guess.text.trim();
+  return '<section class="screen">'+head(2)+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">What do you think this is?</h1><p class="sub">Write a short guess. Funny guesses are welcome.</p></div>'+
+    '<div class="shot" style="transform:rotate(.8deg)">'+SVG_BIRD+'</div>'+
+    '<div class="field" style="margin-top:4px"><label class="label" for="guess">Your guess</label><input class="inp" id="guess" data-bind="guess.text" maxlength="100" placeholder="e.g. A duck on a surfboard" value="'+esc(S.guess.text)+'" autocomplete="off"></div>'+
+    '<div class="spacer"></div><button class="btn" data-act="guess-done"'+(t?'':' disabled')+'>Done</button>'+
+  '</section>';
+}
+
+function revPages(){
+  const mine = S.mine ? '<img src="'+S.mine+'" alt="Jo\'s drawing of the word">' : SVG_PENGUIN;
+  return [
+    {kind:"word", who:"Jo",   verb:"Chose the word", text:S.mine?S.word.chosen:"Penguin on a skateboard"},
+    {kind:"draw", who:"Jo",   verb:"Drew it",        html:mine},
+    {kind:"text", who:"Nana", verb:"Guessed",        text:"A bird on a surfboard"},
+    {kind:"draw", who:"Theo", verb:"Drew it",        html:SVG_BIRD},
+    {kind:"text", who:"Mia",  verb:"Guessed",        text:"A duck riding a wave"},
+    {kind:"draw", who:"Dad",  verb:"Drew it",        html:SVG_DUCK}
+  ];
+}
+function viewReveal(){
+  const pages = revPages(), i = S.rev.i, p = pages[i], last = pages.length-1, host = S.role==="host";
+  const body = p.kind==="draw" ? '<div class="shot">'+p.html+'</div>'
+             : '<div class="note'+(p.kind==="word"?'':' soft')+'"><span class="w">'+esc(p.text)+'</span></div>';
+  return '<section class="screen">'+
+    '<div class="row between"><span style="font-family:var(--display);font-weight:700;font-size:22px">Jo\'s book</span><span class="pill">Book 1 of 5</span></div>'+
+    '<div class="row" style="gap:12px">'+av({name:p.who,fill:fillOf(p.who)},44)+'<div style="display:flex;flex-direction:column;gap:2px"><span class="eyebrow" style="color:var(--muted)">'+p.verb+'</span><span style="font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1">'+p.who+'</span></div></div>'+
+    '<div class="page">'+body+'</div>'+
+    '<div class="row" style="justify-content:center"><span style="font-size:14px;font-weight:600">Page '+(i+1)+' of '+pages.length+'</span><span class="dots" aria-hidden="true">'+pages.map((_,k)=>'<i class="'+(k<=i?'on':'')+'"></i>').join("")+'</span></div>'+
+    (host
+      ? '<div class="btnrow"><button class="btn ghost" data-act="rev-prev"'+(i===0?' disabled':'')+'>Back</button>'+(i<last?'<button class="btn" data-act="rev-next">Next page</button>':'<button class="btn solid" data-act="rev-book">Next book</button>')+'</div><p class="hint">You are the host, so everyone follows your pace. Tap and every phone changes together.</p>'
+      : '<div class="follow">Jo is turning the pages. This screen follows along.</div>')+
+  '</section>';
+}
+
+function viewDone(){
+  const tilt = ["-3deg","2deg","-2deg","3deg","-1deg"];
+  return '<section class="screen" style="padding-top:64px;gap:32px">'+
+    '<div style="display:flex;flex-direction:column;gap:10px"><h1 class="h1 big" style="font-size:44px">That\'s a wrap!</h1><p class="sub">5 books, 25 pages, and at least one very confused penguin.</p></div>'+
+    '<div class="books">'+PEOPLE.map((p,i)=>'<div class="book"><div class="b" style="background:'+p.fill+';transform:rotate('+tilt[i]+')">'+p.name[0]+'</div>'+p.name+'</div>').join("")+'</div>'+
+    '<div class="spacer"></div><button class="btn" data-act="again">Play again</button>'+
+  '</section>';
+}
+
+function viewRemoved(){
+  return '<section class="screen" style="padding-top:96px;gap:20px">'+
+    '<h1 class="h1">You were removed from the room</h1><p class="sub">The host took you out of room KQFM. If that was a mistake, ask them for the code and join again.</p>'+
+    '<div class="spacer"></div><button class="btn" data-proto="view" data-arg="home">Back to home</button></section>';
+}
+
+/* ============================================================
+   Canvas (reference behaviour for the real DrawingCanvas)
+   ============================================================ */
+
+let cv=null, ctx=null, base=null, cur=null;
+
+function strokeOp(c, op){
+  c.save(); c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=c.fillStyle=op.color; c.lineWidth=op.size;
+  const p = op.pts.map(q=>[q[0]*CW, q[1]*CH]);
+  if (p.length===1){ c.beginPath(); c.arc(p[0][0],p[0][1],op.size/2,0,Math.PI*2); c.fill(); }
+  else {
+    c.beginPath(); c.moveTo(p[0][0],p[0][1]);
+    for (let k=1;k<p.length-1;k++){ const mx=(p[k][0]+p[k+1][0])/2, my=(p[k][1]+p[k+1][1])/2; c.quadraticCurveTo(p[k][0],p[k][1],mx,my); }
+    c.lineTo(p[p.length-1][0],p[p.length-1][1]); c.stroke();
+  }
+  c.restore();
+}
+const hex2rgb = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+/* Scanline flood fill over a pixel buffer. Pure: easy to unit test in the real app. */
+function floodFill(d,w,h,sx,sy,col,tol){
+  const i0=(sy*w+sx)*4, tr=d[i0], tg=d[i0+1], tb=d[i0+2];
+  if (Math.abs(tr-col[0])<=2 && Math.abs(tg-col[1])<=2 && Math.abs(tb-col[2])<=2) return;
+  const m = i => Math.abs(d[i]-tr)<=tol && Math.abs(d[i+1]-tg)<=tol && Math.abs(d[i+2]-tb)<=tol;
+  const seen = new Uint8Array(w*h), stack=[[sx,sy]];
+  while (stack.length){
+    const [x,y] = stack.pop();
+    if (seen[y*w+x] || !m((y*w+x)*4)) continue;
+    let l=x, r=x;
+    while (l>0 && !seen[y*w+l-1] && m((y*w+l-1)*4)) l--;
+    while (r<w-1 && !seen[y*w+r+1] && m((y*w+r+1)*4)) r++;
+    for (let k=l;k<=r;k++){
+      const j=y*w+k; seen[j]=1; d[j*4]=col[0]; d[j*4+1]=col[1]; d[j*4+2]=col[2]; d[j*4+3]=255;
+      if (y>0   && !seen[j-w] && m((j-w)*4)) stack.push([k,y-1]);
+      if (y<h-1 && !seen[j+w] && m((j+w)*4)) stack.push([k,y+1]);
+    }
+  }
+}
+function fillOp(c, op){
+  const img = c.getImageData(0,0,CW,CH);
+  floodFill(img.data, CW, CH, Math.min(CW-1,Math.max(0,Math.round(op.x*CW))), Math.min(CH-1,Math.max(0,Math.round(op.y*CH))), hex2rgb(op.color), 48);
+  c.putImageData(img,0,0);
+}
+function paintAll(){
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,CW,CH);
+  S.draw.ops.forEach(op => op.t==="s" ? strokeOp(ctx,op) : fillOp(ctx,op));
+  base = ctx.getImageData(0,0,CW,CH);
+}
+const curColor = () => S.draw.color===CUSTOM ? S.draw.custom : PALETTE[S.draw.color][1];
+function syncTools(){
+  const n = S.draw.ops.length;
+  const u=$("#undo"), c=$("#clear");
+  if (u) u.disabled = !n; if (c) c.disabled = !n;
+}
+function mountCanvas(){
+  cv = $("#cv"); if (!cv) return;
+  ctx = cv.getContext("2d",{willReadFrequently:true});
+  paintAll();
+  const pos = e => { const r=cv.getBoundingClientRect(); return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]; };
+  cv.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const [x,y] = pos(e);
+    if (S.draw.fill){
+      const op = {t:"f", color:curColor(), x, y};
+      S.draw.ops.push(op); fillOp(ctx,op); base = ctx.getImageData(0,0,CW,CH); syncTools(); return;
+    }
+    cv.setPointerCapture(e.pointerId);
+    cur = {t:"s", color:curColor(), size:S.draw.size, pts:[[x,y]]};
+    ctx.putImageData(base,0,0); strokeOp(ctx,cur);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!cur) return;
+    cur.pts.push(pos(e)); ctx.putImageData(base,0,0); strokeOp(ctx,cur);
+  });
+  const end = () => {
+    if (!cur) return;
+    S.draw.ops.push(cur); cur=null; base = ctx.getImageData(0,0,CW,CH); syncTools();
+  };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+}
+
+/* ============================================================
+   Prototype rail
+   ============================================================ */
+
+function rail(){
+  const b = (label,on,kind,arg) => '<button class="'+(on?"on":"")+'" data-proto="'+kind+'" data-arg="'+(arg||"")+'">'+label+'</button>';
+  const v = S.view;
+  const screens = [["home","Home"],["lobby","Lobby"],["word","Word"],["draw","Draw"],["waiting","Waiting"],["guess","Guess"],["reveal","Reveal"],["done","Finished"]];
+  return '<span class="tagp">Prototype</span>'+
+    '<span class="grp"><span class="glab">Screen</span>'+screens.map(s=>b(s[1],v===s[0],"view",s[0])).join("")+'</span>'+
+    '<span class="grp"><span class="glab">View as</span>'+b("Host",S.role==="host","role","host")+b("Player",S.role==="player","role","player")+'</span>'+
+    '<span class="grp"><span class="glab">Home</span>'+b("Join open",v==="home"&&S.home.joining&&!S.home.error,"home","join")+b("Rejoin",v==="home"&&S.home.rejoin,"home","rejoin")+b("Rate limited",v==="home"&&S.home.error==="rate","home","rate")+b("Room not found",v==="home"&&S.home.error==="nocode","home","nocode")+'</span>'+
+    '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Removed",v==="removed","view","removed")+'</span>'+
+    '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+'</span>'+
+    '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
+    '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+'</span>'+
+    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Waking up",S.banner==="waking","banner","waking")+'</span>'+
+    '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
+    '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
+}
+
+/* ============================================================
+   Render and events
+   ============================================================ */
+
+function render(){
+  const views = {home:viewHome, lobby:viewLobby, word:viewWord, draw:viewDraw, waiting:viewWaiting, guess:viewGuess, reveal:viewReveal, done:viewDone, removed:viewRemoved};
+  $("#app").innerHTML = banner() + (views[S.view]||viewHome)();
+  $("#proto").innerHTML = rail();
+  document.body.style.paddingBottom = ($("#proto").offsetHeight + 16) + "px";
+  if (S.theme==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme);
+  cv = null; if (S.view==="draw") mountCanvas();
+}
+function go(view){ S.view = view; render(); window.scrollTo(0,0); }
+function restoreFocus(sel,pos){
+  const el = document.querySelector(sel); if (!el) return;
+  el.focus(); try { el.setSelectionRange(pos,pos); } catch(_){}
+}
+
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-act],[data-proto]");
+  if (!t) return;
+
+  if (t.dataset.proto){
+    const k=t.dataset.proto, a=t.dataset.arg;
+    if (k==="view"){
+      if (a==="home") S.home.error = null;
+      if (a==="reveal") S.rev.i = S.rev.i || 0;
+      go(a); return;
+    }
+    if (k==="role"){ S.role=a; return render(); }
+    if (k==="home"){
+      S.home = Object.assign(S.home,{error:null, joining:false, rejoin:false});
+      if (a==="join") S.home.joining = true;
+      if (a==="rejoin") S.home.rejoin = true;
+      if (a==="rate"){ S.home.error="rate"; S.home.name = S.home.name||"Jo"; }
+      if (a==="nocode"){ S.home.error="nocode"; S.home.joining=true; S.home.name=S.home.name||"Jo"; S.home.code="ZZZZ"; }
+      return go("home");
+    }
+    if (k==="lobby"){ S.lobby = {n:Number(a), order:null, removed:[], copied:false}; return go("lobby"); }
+    if (k==="draw"){
+      S.draw.round = a==="3" ? 3 : 1;
+      S.draw.ops = a==="sample" ? SAMPLE_OPS.slice() : S.draw.ops;
+      return go("draw");
+    }
+    if (k==="wait"){ S.wait.mode=a; return go("waiting"); }
+    if (k==="rev"){ S.rev.i=Number(a); return go("reveal"); }
+    if (k==="banner"){ S.banner = a||null; return render(); }
+    if (k==="theme"){ S.theme=a; return render(); }
+    return;
+  }
+
+  const act=t.dataset.act;
+  if (act==="toggle-join"){ S.home.joining=!S.home.joining; S.home.error=null; return render(); }
+  if (act==="create"){
+    if (!S.home.name.trim()){ S.home.error="name"; render(); return restoreFocus("#name",0); }
+    S.home.error=null; S.role="host"; S.lobby = {n:5, order:null, removed:[], copied:false}; return go("lobby");
+  }
+  if (act==="join"){
+    if (!S.home.name.trim()){ S.home.error="name"; render(); return restoreFocus("#name",0); }
+    if (S.home.code.trim().length<4){ S.home.error="code"; render(); return restoreFocus("#code",S.home.code.length); }
+    if (S.home.code.toUpperCase()==="ZZZZ"){ S.home.error="nocode"; return render(); }
+    S.home.error=null; S.role="player"; S.lobby = {n:5, order:null, removed:[], copied:false}; return go("lobby");
+  }
+  if (act==="rejoin"){ S.role="player"; S.lobby = {n:5, order:null, removed:[], copied:false}; return go("lobby"); }
+  if (act==="copy"){ S.lobby.copied=true; render(); try{ navigator.clipboard && navigator.clipboard.writeText("KQFM").catch(()=>{}); }catch(_){} return; }
+  if (act==="shuffle-seats"){
+    const a = lobbyList().map(p=>p.name);
+    for (let k=a.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; }
+    S.lobby.order=a; return render();
+  }
+  if (act==="remove"){ S.lobby.removed.push(t.dataset.name); return render(); }
+  if (act==="start"){ S.word = {set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]}; return go("word"); }
+  if (act==="word-pick"){ S.word.mode="card"; S.word.sel=Number(t.dataset.i); return render(); }
+  if (act==="word-shuffle"){ S.word.set=(S.word.set+1)%WORD_SETS.length; S.word.sel=0; S.word.mode="card"; return render(); }
+  if (act==="word-go"){
+    S.word.chosen = S.word.mode==="card" ? WORD_SETS[S.word.set][S.word.sel] : S.word.custom.trim();
+    S.draw.round=1; S.draw.ops=[]; return go("draw");
+  }
+  if (act==="color"){ S.draw.color=Number(t.dataset.i); return render(); }
+  if (act==="tool-fill"){ S.draw.fill=!S.draw.fill; return render(); }
+  if (act==="undo"){ S.draw.ops.pop(); paintAll(); return syncTools(); }
+  if (act==="clear"){ S.draw.ops=[]; paintAll(); return syncTools(); }
+  if (act==="draw-done"){
+    S.mine = (S.draw.round===1 && S.draw.ops.length && cv) ? cv.toDataURL("image/png") : S.mine;
+    S.wait.mode="offline"; return go("waiting");
+  }
+  if (act==="skip"){ S.wait.mode="skipped"; return render(); }
+  if (act==="guess-done"){ S.rev.i=0; return go("reveal"); }
+  if (act==="rev-prev"){ S.rev.i=Math.max(0,S.rev.i-1); return render(); }
+  if (act==="rev-next"){ S.rev.i=Math.min(5,S.rev.i+1); return render(); }
+  if (act==="rev-book"){ return go("done"); }
+  if (act==="again"){ const theme=S.theme; S=fresh(); S.theme=theme; return go("home"); }
+});
+
+document.addEventListener("input", ev => {
+  const el = ev.target;
+  if (el.id==="size"){
+    S.draw.size = Number(el.value);
+    const d=$("#dot"); if (d){ const px=Math.round(4+(S.draw.size-2)*(24/38)); d.style.width=d.style.height=px+"px"; }
+    return;
+  }
+  const path = el.dataset && el.dataset.bind;
+  if (!path) return;
+  let val = el.value;
+  if (path==="home.code") val = val.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);
+  const [a,b] = path.split(".");
+  S[a][b] = val;
+  if (path==="word.custom") S.word.mode = val.trim() ? "custom" : "card";
+  if (S.home.error==="name" && path==="home.name" && val.trim()) S.home.error=null;
+  if (S.home.error==="code" && path==="home.code" && val.length===4) S.home.error=null;
+  const pos = el.selectionStart;
+  render(); restoreFocus('[data-bind="'+path+'"]', pos);
+});
+document.addEventListener("change", ev => {
+  if (ev.target.id==="customcolor"){
+    S.draw.custom = ev.target.value; S.draw.customPicked = true; S.draw.color = CUSTOM; render();
+  }
+});
+
+window.addEventListener("resize", () => { document.body.style.paddingBottom = ($("#proto").offsetHeight + 16) + "px"; });
+render();
+</script>
+</body>
+</html>

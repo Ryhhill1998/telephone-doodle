@@ -39,7 +39,7 @@ frontend/
     components/      DrawingCanvas, StrokeView, PlayerList, Button, ...
     game/            socket hook, state types, reconnect logic
     lib/             strokes.ts and other pure helpers
-  design/            approved UI prototype exports (see Step 7)
+  design/            prototype.html (clickable design, single file) and README.md (how to update and publish it); see Step 7
   e2e/               Playwright end-to-end tests (three simulated players, Step 12)
   firebase.json      hosting config (SPA rewrite, cache headers)
 infrastructure/

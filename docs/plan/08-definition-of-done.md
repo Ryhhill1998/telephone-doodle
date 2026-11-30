@@ -2,7 +2,7 @@
 
 - [ ] Repo in my personal GitHub account, with all steps merged via reviewed PRs
 - [ ] CI green on `main`; latest stable versions in use throughout (versions listed in the README)
-- [ ] I approved the UI design before the frontend was built, and the exports live in `frontend/design/`
+- [ ] I approved the UI design before the frontend was built, `frontend/design/` holds `prototype.html` and `README.md`, and the Main design artifact matches `main`
 - [ ] UI live on Firebase Hosting and API live on Cloud Run, each deployed automatically from `main` by its own pipeline, with rollback documented
 - [ ] A 3 to 10 player game plays from word pick and drawing to reveal on phones, with reconnect and skip-player working
 - [ ] Seat order is a consistent circle, the host can shuffle it and remove players in the lobby, and no two players are dealt the same word
