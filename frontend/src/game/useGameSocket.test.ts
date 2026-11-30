@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { saveSession } from './session'
+import { loadSession, saveSession } from './session'
 import { useGameSocket } from './useGameSocket'
 
 class FakeWebSocket {
@@ -177,5 +177,34 @@ describe('useGameSocket', () => {
 
     expect(result.current.connection).toBe('closed')
     expect(instances).toHaveLength(0)
+  })
+
+  it('reports removed and clears the session when kicked (4403), and never reconnects', () => {
+    saveSession({ code: 'ABCD', token: 'tok-1' })
+    const { result } = renderHook(() => useGameSocket('ABCD'))
+    act(() => instances[0].open())
+
+    act(() => instances[0].drop(4403))
+
+    expect(result.current.connection).toBe('removed')
+    expect(loadSession()).toBeNull()
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(instances).toHaveLength(1)
+  })
+
+  it.each([
+    ['an invalid token', 4401],
+    ['the room being gone', 4404],
+  ])('reports gone and clears the session on %s, and never reconnects', (_label, code) => {
+    saveSession({ code: 'ABCD', token: 'tok-1' })
+    const { result } = renderHook(() => useGameSocket('ABCD'))
+    act(() => instances[0].open())
+
+    act(() => instances[0].drop(code))
+
+    expect(result.current.connection).toBe('gone')
+    expect(loadSession()).toBeNull()
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(instances).toHaveLength(1)
   })
 })
