@@ -246,19 +246,19 @@ const N = (x,y) => [x/CW, y/CH];
 function ell(cx,cy,rx,ry,color,size){
   const pts = [];
   for (let k=0;k<=48;k++){ const a = k/48*Math.PI*2; pts.push(N(cx+rx*Math.cos(a), cy+ry*Math.sin(a))); }
-  return {t:"s", color, size, pts};
+  return {t:"brush", c:color, s:size, p:pts};
 }
 const SAMPLE_OPS = [
   ell(400,270,120,160,"#1E2330",10),
-  {t:"s",color:"#2B59C3",size:10,pts:[N(330,300),N(350,370),N(400,410),N(450,370),N(470,300)]},
-  {t:"s",color:"#F08A24",size:8,pts:[N(372,215),N(400,255),N(428,215),N(372,215)]},
-  {t:"s",color:"#1E2330",size:16,pts:[N(365,185)]},
-  {t:"s",color:"#1E2330",size:16,pts:[N(435,185)]},
-  {t:"s",color:"#7A4FC9",size:16,pts:[N(150,470),N(650,470)]},
+  {t:"brush",c:"#2B59C3",s:10,p:[N(330,300),N(350,370),N(400,410),N(450,370),N(470,300)]},
+  {t:"brush",c:"#F08A24",s:8,p:[N(372,215),N(400,255),N(428,215),N(372,215)]},
+  {t:"brush",c:"#1E2330",s:16,p:[N(365,185)]},
+  {t:"brush",c:"#1E2330",s:16,p:[N(435,185)]},
+  {t:"brush",c:"#7A4FC9",s:16,p:[N(150,470),N(650,470)]},
   ell(240,515,24,24,"#1E2330",10),
   ell(560,515,24,24,"#1E2330",10),
-  {t:"f",color:"#4FB3F0",x:400/CW,y:150/CH},
-  {t:"f",color:"#FFD95A",x:400/CW,y:228/CH}
+  {t:"fill",c:"#4FB3F0",p:[N(400,150)]},
+  {t:"fill",c:"#FFD95A",p:[N(400,228)]}
 ];
 
 /* ============================================================
@@ -506,9 +506,9 @@ function viewRemoved(){
 let cv=null, ctx=null, base=null, cur=null;
 
 function strokeOp(c, op){
-  c.save(); c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=c.fillStyle=op.color; c.lineWidth=op.size;
-  const p = op.pts.map(q=>[q[0]*CW, q[1]*CH]);
-  if (p.length===1){ c.beginPath(); c.arc(p[0][0],p[0][1],op.size/2,0,Math.PI*2); c.fill(); }
+  c.save(); c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=c.fillStyle=op.c; c.lineWidth=op.s;
+  const p = op.p.map(q=>[q[0]*CW, q[1]*CH]);
+  if (p.length===1){ c.beginPath(); c.arc(p[0][0],p[0][1],op.s/2,0,Math.PI*2); c.fill(); }
   else {
     c.beginPath(); c.moveTo(p[0][0],p[0][1]);
     for (let k=1;k<p.length-1;k++){ const mx=(p[k][0]+p[k+1][0])/2, my=(p[k][1]+p[k+1][1])/2; c.quadraticCurveTo(p[k][0],p[k][1],mx,my); }
@@ -538,12 +538,12 @@ function floodFill(d,w,h,sx,sy,col,tol){
 }
 function fillOp(c, op){
   const img = c.getImageData(0,0,CW,CH);
-  floodFill(img.data, CW, CH, Math.min(CW-1,Math.max(0,Math.round(op.x*CW))), Math.min(CH-1,Math.max(0,Math.round(op.y*CH))), hex2rgb(op.color), 48);
+  floodFill(img.data, CW, CH, Math.min(CW-1,Math.max(0,Math.round(op.p[0][0]*CW))), Math.min(CH-1,Math.max(0,Math.round(op.p[0][1]*CH))), hex2rgb(op.c), 48);
   c.putImageData(img,0,0);
 }
 function paintAll(){
   ctx.fillStyle="#fff"; ctx.fillRect(0,0,CW,CH);
-  S.draw.ops.forEach(op => op.t==="s" ? strokeOp(ctx,op) : fillOp(ctx,op));
+  S.draw.ops.forEach(op => op.t==="brush" ? strokeOp(ctx,op) : fillOp(ctx,op));
   base = ctx.getImageData(0,0,CW,CH);
 }
 const curColor = () => S.draw.color===CUSTOM ? S.draw.custom : PALETTE[S.draw.color][1];
@@ -561,16 +561,16 @@ function mountCanvas(){
     e.preventDefault();
     const [x,y] = pos(e);
     if (S.draw.fill){
-      const op = {t:"f", color:curColor(), x, y};
+      const op = {t:"fill", c:curColor(), p:[[x,y]]};
       S.draw.ops.push(op); fillOp(ctx,op); base = ctx.getImageData(0,0,CW,CH); syncTools(); return;
     }
     cv.setPointerCapture(e.pointerId);
-    cur = {t:"s", color:curColor(), size:S.draw.size, pts:[[x,y]]};
+    cur = {t:"brush", c:curColor(), s:S.draw.size, p:[[x,y]]};
     ctx.putImageData(base,0,0); strokeOp(ctx,cur);
   });
   cv.addEventListener("pointermove", e => {
     if (!cur) return;
-    cur.pts.push(pos(e)); ctx.putImageData(base,0,0); strokeOp(ctx,cur);
+    cur.p.push(pos(e)); ctx.putImageData(base,0,0); strokeOp(ctx,cur);
   });
   const end = () => {
     if (!cur) return;
