@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { GameState } from '../game/types'
+import type { GameState, OutgoingMessage } from '../game/types'
 import Lobby from './Lobby'
+
+const renderLobby = (state: GameState, send: (message: OutgoingMessage) => void) =>
+  render(
+    <MemoryRouter>
+      <Lobby state={state} send={send} />
+    </MemoryRouter>,
+  )
 
 const baseState: GameState = {
   phase: 'lobby',
@@ -18,7 +26,7 @@ const baseState: GameState = {
 
 describe('Lobby', () => {
   it('shows host-only controls for the host, and disables Start under 3 players', () => {
-    render(<Lobby state={baseState} send={vi.fn()} />)
+    renderLobby(baseState, vi.fn())
 
     expect(screen.getByRole('button', { name: 'Shuffle order' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove Mia' })).toBeInTheDocument()
@@ -31,7 +39,7 @@ describe('Lobby', () => {
       ...baseState,
       players: [...baseState.players, { idx: 2, name: 'Sam', connected: true, host: false, submitted: false }],
     }
-    render(<Lobby state={state} send={vi.fn()} />)
+    renderLobby(state, vi.fn())
 
     expect(screen.getByRole('button', { name: 'Start game' })).toBeEnabled()
   })
@@ -43,7 +51,7 @@ describe('Lobby', () => {
     }
     const send = vi.fn()
     const user = userEvent.setup()
-    render(<Lobby state={state} send={send} />)
+    renderLobby(state, send)
 
     await user.click(screen.getByRole('button', { name: 'Start game' }))
 
@@ -53,7 +61,7 @@ describe('Lobby', () => {
   it('sends shuffle_seats when the host clicks Shuffle order', async () => {
     const send = vi.fn()
     const user = userEvent.setup()
-    render(<Lobby state={baseState} send={send} />)
+    renderLobby(baseState, send)
 
     await user.click(screen.getByRole('button', { name: 'Shuffle order' }))
 
@@ -63,7 +71,7 @@ describe('Lobby', () => {
   it('sends kick_player with the right seat when the host removes someone', async () => {
     const send = vi.fn()
     const user = userEvent.setup()
-    render(<Lobby state={baseState} send={send} />)
+    renderLobby(baseState, send)
 
     await user.click(screen.getByRole('button', { name: 'Remove Mia' }))
 
@@ -72,7 +80,7 @@ describe('Lobby', () => {
 
   it('hides host-only controls and shows "waiting for the host" for a non-host player', () => {
     const state: GameState = { ...baseState, you: 1 }
-    render(<Lobby state={state} send={vi.fn()} />)
+    renderLobby(state, vi.fn())
 
     expect(screen.queryByRole('button', { name: 'Shuffle order' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove Mia' })).not.toBeInTheDocument()
@@ -81,7 +89,7 @@ describe('Lobby', () => {
   })
 
   it('never shows a remove button for the host', () => {
-    render(<Lobby state={baseState} send={vi.fn()} />)
+    renderLobby(baseState, vi.fn())
 
     expect(screen.queryByRole('button', { name: 'Remove Jo' })).not.toBeInTheDocument()
   })

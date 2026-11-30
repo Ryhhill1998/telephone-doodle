@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { ArrowIcon, LogoMark, WarningIcon } from '../components/icons'
 import { createRoom, joinRoom } from '../game/api'
 import type { ApiErrorKind } from '../game/api'
 import { loadSession, saveSession } from '../game/session'
@@ -26,6 +27,32 @@ const errorMessage = (error: HomeError): string => {
       return 'Something went wrong. Try again.'
   }
 }
+
+/** Copied from `frontend/design/prototype.html`'s `SVG_PENGUIN`, used only as
+ * the marketing illustration in the home screen's chain. */
+const ChainDrawingSample = () => (
+  <svg
+    width="100%"
+    height="100%"
+    viewBox="0 0 800 600"
+    aria-hidden="true"
+    role="img"
+    aria-label="Drawing of a penguin standing on a skateboard"
+  >
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="400" cy="270" rx="120" ry="160" stroke="#1E2330" strokeWidth="10" />
+      <path d="M330 300 Q400 470 470 300" stroke="#2B59C3" strokeWidth="10" />
+      <path d="M372 215 L400 255 L428 215 Z" stroke="#F08A24" strokeWidth="10" fill="#F08A24" />
+      <circle cx="365" cy="185" r="8" fill="#1E2330" stroke="#1E2330" strokeWidth="4" />
+      <circle cx="435" cy="185" r="8" fill="#1E2330" stroke="#1E2330" strokeWidth="4" />
+      <path d="M285 270 Q220 340 250 400" stroke="#1E2330" strokeWidth="10" />
+      <path d="M515 270 Q580 340 550 400" stroke="#1E2330" strokeWidth="10" />
+      <path d="M150 470 L650 470" stroke="#7A4FC9" strokeWidth="16" />
+      <circle cx="240" cy="515" r="24" stroke="#1E2330" strokeWidth="10" />
+      <circle cx="560" cy="515" r="24" stroke="#1E2330" strokeWidth="10" />
+    </g>
+  </svg>
+)
 
 const Home = () => {
   const navigate = useNavigate()
@@ -90,10 +117,23 @@ const Home = () => {
 
   return (
     <section className="screen" style={{ paddingTop: 32, gap: 24 }}>
-      <div className="logo">Telephone Doodle</div>
+      <div className="logo">
+        <LogoMark />
+        Telephone Doodle
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h1 className="h1 big">Draw it. Pass it. Guess it.</h1>
         <p className="sub">Pass the booklet around the family, one drawing and one guess at a time.</p>
+      </div>
+
+      <div className="chain">
+        <div className="c y">Penguin on a skateboard</div>
+        <ArrowIcon />
+        <div className="c d">
+          <ChainDrawingSample />
+        </div>
+        <ArrowIcon />
+        <div className="c t">A bird surfing?</div>
       </div>
 
       {session !== null && (
@@ -123,6 +163,7 @@ const Home = () => {
           />
           {nameInvalid && (
             <p className="err" id="name-err" role="alert">
+              <WarningIcon />
               {errorMessage('name')}
             </p>
           )}
@@ -159,6 +200,7 @@ const Home = () => {
               />
               {codeInvalid && (
                 <p className="err" id="code-err" role="alert">
+                  <WarningIcon />
                   {errorMessage('code')}
                 </p>
               )}
@@ -177,6 +219,7 @@ const Home = () => {
 
         {generalMessage !== null && (
           <p className="err" role="alert">
+            <WarningIcon />
             {generalMessage}
           </p>
         )}

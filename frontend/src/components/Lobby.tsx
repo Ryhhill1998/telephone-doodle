@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import type { GameState, OutgoingMessage } from '../game/types'
-import { CopyIcon, CrossIcon, ShuffleIcon } from './icons'
+import { BackIcon, CopyIcon, CrossIcon, ShuffleIcon } from './icons'
 
 /** Section 1 of the product spec: "The host starts the game (min 3
  * players; no joining after start)." */
@@ -28,7 +29,15 @@ const Lobby = ({ state, send }: LobbyProps) => {
   }
 
   return (
-    <>
+    <section className="screen" style={{ padding: '16px 24px 24px' }}>
+      <div className="row between">
+        <Link to="/" className="xbtn" style={{ marginLeft: -12, width: 44 }} aria-label="Back to home">
+          <BackIcon />
+        </Link>
+        <span style={{ fontSize: 17, fontWeight: 600 }}>Lobby</span>
+        <span style={{ width: 44 }} />
+      </div>
+
       <div className="hero">
         <span className="eyebrow">Room code</span>
         <span className="big">{state.code}</span>
@@ -105,7 +114,7 @@ const Lobby = ({ state, send }: LobbyProps) => {
       ) : (
         <div className="follow">Waiting for {host?.name ?? 'the host'} to start the game.</div>
       )}
-    </>
+    </section>
   )
 }
 

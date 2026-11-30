@@ -17,10 +17,10 @@ const Room = () => {
   if (connection === 'removed') return <Removed code={code} />
 
   return (
-    <section className="screen">
+    <>
       <ConnectionBanner connection={connection} />
       {state !== null && state.phase === 'lobby' && <Lobby state={state} send={send} />}
-    </section>
+    </>
   )
 }
 
