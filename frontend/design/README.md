@@ -34,11 +34,12 @@ Everything is in `prototype.html`, top to bottom:
 |---|---|
 | Screen | The eight screens: Home, Lobby, Word, Draw, Waiting, Guess, Reveal, Finished |
 | View as | Host or Player. Changes the Lobby (shuffle, remove, Start), Waiting (Skip) and Reveal (Back and Next buttons vs "follows along") |
-| Home | Join open, Rejoin, Rate limited, Room not found |
-| Lobby | 5, 3 or 2 players (Start is disabled under 3), the "You were removed" screen |
-| Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing |
+| Home | Join open, Rejoin, Rate limited, Room not found, Server full, Something wrong |
+| Lobby | 5, 3 or 2 players (Start is disabled under 3), an offline player, the "You were removed" screen |
+| Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing, the previous page left blank (skipped) |
 | Waiting | A disconnected player the host can skip, after skipping, everyone done |
-| Reveal | The word card, a drawing page, the last page of a book |
+| Guess | The previous page left blank (skipped) |
+| Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page |
 | Banner | None, Reconnecting, "Waking things up" (shown on every in-game screen) |
 | Theme | Auto, Light, Dark |
 
@@ -100,6 +101,5 @@ A PR that does not change `prototype.html` publishes nothing.
 Add these here when they are designed, then remove them from this list:
 
 - A bespoke in-app colour picker (only if the native one proves a problem; it would be a design change)
-- A wide-screen layout for the reveal (tablet and TV)
 - Error and empty states for a lost connection during the reveal
 - Anything in the v1 backlog in `docs/plan/07-v1-backlog.md` (scoring, voting, highlights, a history page)
