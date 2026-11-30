@@ -5,9 +5,11 @@
  * base is derived from it: same-origin `ws(s)://` in dev, `http(s)` swapped
  * for `ws(s)` otherwise.
  */
-export const httpBaseUrl: string = import.meta.env.VITE_API_URL ?? ''
+const httpBaseUrl: string = import.meta.env.VITE_API_URL ?? ''
 
-export const wsBaseUrl: string =
+const wsBaseUrl: string =
   httpBaseUrl === ''
     ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
     : httpBaseUrl.replace(/^http/, 'ws')
+
+export { httpBaseUrl, wsBaseUrl }
