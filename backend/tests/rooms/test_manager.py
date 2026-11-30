@@ -16,7 +16,7 @@ import pytest
 
 import game_engine
 from game_engine import NotAllowed, PageKind, Phase, Player, page_kind
-from rooms import Room, RoomGone, RoomManager, RoomNotFound
+from rooms import Room, RoomGone, RoomManager, RoomNotFound, TooManyRooms
 from storage import Database
 
 
@@ -290,3 +290,22 @@ async def test_close_all_rooms_closes_every_socket_with_1012(db: Database) -> No
     assert host_ws.closed == 1012
     with pytest.raises(RoomNotFound):
         manager.get_room(room.game.code)
+
+
+async def test_create_room_rejects_once_the_global_room_cap_is_reached(db: Database) -> None:
+    manager = RoomManager(db, max_rooms=1)
+    await manager.create_room("Jo")
+
+    with pytest.raises(TooManyRooms):
+        await manager.create_room("Sam")
+
+
+async def test_at_connection_capacity_reflects_the_global_connection_cap(db: Database) -> None:
+    manager = RoomManager(db, max_connections=1)
+    room, host, _ = await manager.create_room("Jo")
+
+    assert manager.at_connection_capacity() is False
+
+    await manager.connect(room, host, FakeWebSocket())
+
+    assert manager.at_connection_capacity() is True
