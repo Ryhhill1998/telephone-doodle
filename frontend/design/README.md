@@ -22,7 +22,7 @@ Everything is in `prototype.html`, top to bottom:
 3. **Data**: `PEOPLE`, `WORD_SETS`, `PALETTE`, sample drawings, and `SAMPLE_OPS` (a drawing in the real operation-list format).
 4. **State**: one object, `S`, holding the current `view`, the `role` (host or player), the banner, and one small sub-object per screen. `fresh()` builds the starting state.
 5. **Views**: one function per screen (`viewHome`, `viewLobby`, ...) returning an HTML string. They only read `S`.
-6. **Canvas**: the drawing code (`strokeOp`, `floodFill`, `fillOp`, pointer handlers). It is the reference behaviour for the real `DrawingCanvas`: operations are `{t:"s"}` strokes and `{t:"f"}` flood fills, with coordinates as 0..1 fractions of the 800 by 600 canvas. `floodFill` is a pure function over a pixel buffer.
+6. **Canvas**: the drawing code (`strokeOp`, `floodFill`, `fillOp`, pointer handlers). It is the reference behaviour for the real `DrawingCanvas`: operations use the shipped API shape (`backend/api/schemas.py`): `{t:"brush", c, s, p}` strokes and `{t:"fill", c, p:[[x,y]]}` flood fills, with coordinates as 0..1 fractions of the 800 by 600 canvas. `floodFill` is a pure function over a pixel buffer.
 7. **Prototype rail** (`rail()`): the dark bar fixed to the bottom. It jumps between screens and states. It is prototype furniture and is never built.
 8. **Render and events**: `render()` redraws the page from `S`; one click listener handles every `data-act` (a real button in the design) and `data-proto` (a rail button); an `input` listener handles text fields marked `data-bind="screen.field"`.
 
