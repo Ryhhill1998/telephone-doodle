@@ -10,15 +10,19 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
+  // A full 3-player game -- lobby, shuffle, 3 rounds of real pointer-drag
+  // drawing across 3 contexts, a full reveal walkthrough -- genuinely takes
+  // longer than Playwright's 30s default, especially under CI's CPU
+  // contention from running 3 contexts' worth of drawing at once.
+  timeout: 120_000,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : 'list',
   // A round only ends once all 3 players' submissions round-trip through the
-  // server and broadcast back out -- a slower CI runner needs more than the
-  // 5s default for that to land.
-  expect: { timeout: 10_000 },
+  // server and broadcast back out -- a slower, CPU-contended CI runner needs
+  // more than the 5s default for that to land.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
