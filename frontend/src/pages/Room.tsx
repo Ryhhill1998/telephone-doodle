@@ -2,18 +2,17 @@ import { Navigate, useParams } from 'react-router'
 
 import ConnectionBanner from '../components/ConnectionBanner'
 import { Draw } from '../components/Draw'
+import { Finished } from '../components/Finished'
 import { Guess } from '../components/Guess'
 import Lobby from '../components/Lobby'
 import Removed from '../components/Removed'
+import { Reveal } from '../components/Reveal'
 import { Waiting } from '../components/Waiting'
 import { Word } from '../components/Word'
 import { screenFor } from '../game/screen'
 import { useGameSocket } from '../game/useGameSocket'
 
-/**
- * Phase-based rendering, via `screenFor`. Reveal and Finished arrive in
- * Step 11.
- */
+/** Phase-based rendering, via `screenFor`. */
 const Room = () => {
   const { code } = useParams<{ code: string }>()
   const { state, connection, send } = useGameSocket(code ?? '')
@@ -34,6 +33,8 @@ const Room = () => {
       {state !== null && screen === 'draw' && <Draw key={roundKey} state={state} send={send} />}
       {state !== null && screen === 'guess' && <Guess key={roundKey} state={state} send={send} />}
       {state !== null && screen === 'waiting' && <Waiting state={state} send={send} />}
+      {state !== null && screen === 'reveal' && <Reveal state={state} send={send} />}
+      {state !== null && screen === 'done' && <Finished state={state} />}
     </>
   )
 }
