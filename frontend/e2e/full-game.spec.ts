@@ -39,15 +39,23 @@ test('a full 3-player game: lobby through reveal to finish', async ({ players })
   }
 
   // The host can shuffle seats; every lobby ends up showing the same order.
+  // Three real browser contexts driving pointer input at once is heavy, so
+  // every player action below runs one at a time -- the server's ready-based
+  // rounds don't care about submission order, only that sync is correct.
+  const beforeShuffle = await seatOrder(host.page)
   await shuffleSeats(host.page)
-  const hostOrder = await host.page.locator('.li .name').allTextContents()
+  await expect.poll(() => seatOrder(host.page)).not.toEqual(beforeShuffle)
+  const hostOrder = await seatOrder(host.page)
   await expect.poll(() => seatOrder(second.page)).toEqual(hostOrder)
   await expect.poll(() => seatOrder(third.page)).toEqual(hostOrder)
 
   await startGame(host.page)
 
   // Round 0: everyone is dealt 3 words; dealt options never repeat across players.
-  const dealt = await Promise.all(players.map((player) => readWordOptions(player.page)))
+  const dealt: string[][] = []
+  for (const player of players) {
+    dealt.push(await readWordOptions(player.page))
+  }
   const seen = new Set<string>()
   for (const options of dealt) {
     for (const word of options) {
@@ -55,24 +63,22 @@ test('a full 3-player game: lobby through reveal to finish', async ({ players })
       seen.add(word)
     }
   }
-  await Promise.all(
-    players.map(async (player, i) => {
-      await pickFirstWordOption(player.page)
-      // One player exercises both pointer-driven tools (brush and fill).
-      await submitDrawRound(player.page, { fill: i === 0 })
-    }),
-  )
+  for (const [i, player] of players.entries()) {
+    await pickFirstWordOption(player.page)
+    // One player exercises both pointer-driven tools (brush and fill).
+    await submitDrawRound(player.page, { fill: i === 0 })
+  }
 
   // Round 1 (odd): guess the previous page.
-  await Promise.all(
-    players.map((player) =>
-      expect(player.page.getByRole('heading', { name: 'What do you think this is?' })).toBeVisible(),
-    ),
-  )
-  await Promise.all(players.map((player) => submitGuess(player.page, 'A confused penguin')))
+  for (const player of players) {
+    await expect(player.page.getByRole('heading', { name: 'What do you think this is?' })).toBeVisible()
+    await submitGuess(player.page, 'A confused penguin')
+  }
 
   // Round 2 (even, last for 3 players): draw the previous guess.
-  await Promise.all(players.map((player) => submitDrawRound(player.page)))
+  for (const player of players) {
+    await submitDrawRound(player.page)
+  }
 
   // Reveal: only the host gets controls, and the host's taps move every screen.
   await expect(host.page.getByRole('button', { name: FORWARD_BUTTON })).toBeVisible()
