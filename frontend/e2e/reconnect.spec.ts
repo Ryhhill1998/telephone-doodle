@@ -22,6 +22,10 @@ const NAMES = ['Alice', 'Blair', 'Casey']
  * the same mid-reveal lands them back on the page the group is already on.
  */
 test('a non-host reconnects mid-round and mid-reveal', async ({ players }) => {
+  // Same reasoning as full-game.spec.ts's `test.slow()`: this plays through
+  // almost an entire game across 3 contexts and has been seen to run close
+  // to the 120s default under CI load.
+  test.slow()
   const [host, second, third] = players
 
   const code = await createRoomViaUI(host.page, NAMES[0])
