@@ -16,8 +16,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 10 Gameplay screens
 - [x] 11 Reveal and finished screen
 - [x] 12 End-to-end tests
-- [ ] 13 Packaging  <- NEXT
-- [ ] 14 Terraform for GCP
+- [x] 13 Packaging
+- [ ] 14 Terraform for GCP  <- NEXT
 - [ ] 15 Bootstrap
 - [ ] 16 CD pipelines
 - [ ] 17 Live verification and docs
@@ -45,6 +45,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - Reveal and Finished screens (Step 11, 1 PR): `components/Reveal.tsx` renders `state.reveal`'s shared pointer (word card at step 0, then one step per page); only the host gets Back/Next/keyboard-arrow controls (server-enforced), everyone else gets a "is turning the pages" follow message. `components/Finished.tsx`'s "Play again" calls `createRoom` for a brand new room, same as Home's create flow.
 - `index.css` gained `.page`/`.dots`/`.btnrow`/`.books`/`.book` from `frontend/design/prototype.html`, reusing the existing `.canvaswrap`/`.note`/`.follow`/`.av` primitives for reveal page content and avatars.
 - `frontend/e2e/` (Step 12 PR): Playwright, three browser contexts as three players, against a real production build and real backend/Postgres (`make e2e` / `scripts/e2e.sh`). Scenarios: full 3-player game, non-host refresh mid-round/mid-reveal, host kicks a player, backend-restart reconnect, rate-limit 429. Chromium + WebKit on the full-game scenario; the two full-game-length scenarios are `test.slow()`.
+- `backend/Dockerfile` (Step 13 PR): multi-stage, `python:3.15-slim` both stages, uv's documented Docker pattern (binary copied from `ghcr.io/astral-sh/uv`), runs as non-root, `CMD` uses `exec` so uvicorn is PID 1 and receives `SIGTERM` directly. ~246MB image; manually verified a 3-tab game and a clean `docker stop` (closes sockets 1012, exits well under 10s) against local Postgres.
+- `frontend/firebase.json` (Step 13 PR): SPA rewrite, immutable cache on `/assets/**`, no-cache on `index.html`. `frontend/.env.production.example` documents `VITE_API_URL`; the real Firebase project/`.firebaserc` come in Step 15.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
 - Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
