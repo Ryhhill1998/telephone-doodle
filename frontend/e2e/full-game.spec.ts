@@ -27,6 +27,13 @@ const pageIndicator = (page: Page) => page.getByText(/^Page \d+ of \d+$/)
  * No fixed sleeps -- every wait is on something the UI actually renders.
  */
 test('a full 3-player game: lobby through reveal to finish', async ({ players }) => {
+  // A real game through 3 browser contexts, under CI's variable load, has
+  // repeatedly come within a hair of the 120s default and occasionally gone
+  // over it (not a stuck step -- CI artifacts have shown it reach the very
+  // last reveal click before being killed). `slow()` is Playwright's
+  // documented way to grant one known-heavy test more budget without
+  // raising the ceiling for every other test in the suite.
+  test.slow()
   const [host, second, third] = players
 
   const code = await createRoomViaUI(host.page, NAMES[0])

@@ -3,10 +3,16 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * `scripts/e2e.sh` (via `make e2e`) builds the production bundle and starts
  * the backend and `vite preview` before this ever runs, so there is no
- * `webServer` entry here -- the one Chromium-only exception is the backend
- * restart scenario, which needs to kill and respawn the backend process
- * itself, and that's only possible if something outside this config owns
- * its lifecycle.
+ * `webServer` entry here -- the backend-restart scenario needs to kill and
+ * respawn the backend process itself, and that's only possible if something
+ * outside this config owns its lifecycle.
+ *
+ * WebKit only runs `full-game.spec.ts`: it's the one scenario that actually
+ * exercises canvas/pointer drawing, the real cross-browser risk (and the one
+ * that caught genuine WebKit-only bugs in PR1). Every other scenario is
+ * backend/socket behaviour that doesn't vary by rendering engine, so running
+ * it twice was pure cost -- it was doubling the whole suite's runtime for no
+ * extra coverage.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -30,6 +36,6 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /full-game\.spec\.ts/ },
   ],
 })

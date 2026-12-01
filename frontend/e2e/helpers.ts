@@ -74,9 +74,10 @@ const waitForLaidOutBox = async (
   return box
 }
 
-/** Draws a brush stroke across the canvas and, optionally, a fill -- the
- * product's two pointer-driven drawing tools -- then submits the page. */
-const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } = {}): Promise<void> => {
+/** A brush stroke across the canvas -- the product's pointer-driven drawing
+ * tool -- left as a draft (not submitted), so draft-restore tests can draw
+ * without finishing the round. */
+const drawStroke = async (page: Page): Promise<void> => {
   const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
   const box = await waitForLaidOutBox(canvas)
 
@@ -84,8 +85,26 @@ const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } 
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.8, { steps: 8 })
   await page.mouse.up()
+}
+
+/** The canvas's rendered pixels as a data URL -- `canvasOps` replays strokes
+ * deterministically, so the same strokes always produce the same bitmap,
+ * which is how a draft-restore test confirms the drawing actually came
+ * back rather than just that *some* canvas is present. */
+const canvasDataUrl = async (page: Page): Promise<string> => {
+  const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
+  await waitForLaidOutBox(canvas)
+  return canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+}
+
+/** Draws a brush stroke and, optionally, a fill -- the product's two
+ * pointer-driven drawing tools -- then submits the page. */
+const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } = {}): Promise<void> => {
+  const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
+  await drawStroke(page)
 
   if (fill) {
+    const box = await waitForLaidOutBox(canvas)
     await page.getByRole('button', { name: 'Fill tool' }).click()
     await canvas.click({ position: { x: box.width * 0.5, y: box.height * 0.5 } })
   }
@@ -124,8 +143,10 @@ const advanceRevealToEnd = async (hostPage: Page): Promise<number> => {
 
 export {
   advanceRevealToEnd,
+  canvasDataUrl,
   clickRevealForward,
   createRoomViaUI,
+  drawStroke,
   joinRoomViaUI,
   pickFirstWordOption,
   readWordOptions,
