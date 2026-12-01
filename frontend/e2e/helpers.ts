@@ -103,7 +103,11 @@ const submitGuess = async (page: Page, text: string): Promise<void> => {
 const clickRevealForward = async (hostPage: Page): Promise<string> => {
   const button = hostPage.getByRole('button', { name: /^(Next page|Next book|Finish game)$/ })
   const label = await button.innerText()
-  await button.click()
+  // Every one of these clicks triggers a broadcast-driven re-render (the
+  // last one swaps the whole screen to Finished); `force` skips Playwright's
+  // visual-stability wait, which otherwise sometimes loses the race against
+  // that re-render and burns most of the test's timeout budget retrying.
+  await button.click({ force: true })
   return label
 }
 

@@ -42,12 +42,23 @@ test('a full 3-player game: lobby through reveal to finish', async ({ players })
   // Three real browser contexts driving pointer input at once is heavy, so
   // every player action below runs one at a time -- the server's ready-based
   // rounds don't care about submission order, only that sync is correct.
-  const beforeShuffle = await seatOrder(host.page)
+  // A fair shuffle of 3 players can (1 time in 6) land back on the original
+  // order, so waiting for "changed" would be wrong -- wait for every lobby to
+  // agree with each other instead, however long that takes to broadcast.
   await shuffleSeats(host.page)
-  await expect.poll(() => seatOrder(host.page)).not.toEqual(beforeShuffle)
-  const hostOrder = await seatOrder(host.page)
-  await expect.poll(() => seatOrder(second.page)).toEqual(hostOrder)
-  await expect.poll(() => seatOrder(third.page)).toEqual(hostOrder)
+  await expect
+    .poll(async () => {
+      const [hostSeats, secondSeats, thirdSeats] = await Promise.all([
+        seatOrder(host.page),
+        seatOrder(second.page),
+        seatOrder(third.page),
+      ])
+      return (
+        JSON.stringify(hostSeats) === JSON.stringify(secondSeats) &&
+        JSON.stringify(secondSeats) === JSON.stringify(thirdSeats)
+      )
+    })
+    .toBe(true)
 
   await startGame(host.page)
 
