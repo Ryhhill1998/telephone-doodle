@@ -82,8 +82,10 @@ test('a full 3-player game: lobby through reveal to finish', async ({ players })
 
   const beforeStep = await pageIndicator(second.page).innerText()
   await clickRevealForward(host.page)
+  // The host's own screen updates from the same broadcast as everyone
+  // else's, so wait for it to change rather than reading it immediately.
+  await expect.poll(() => pageIndicator(host.page).innerText()).not.toBe(beforeStep)
   const hostStep = await pageIndicator(host.page).innerText()
-  expect(hostStep).not.toBe(beforeStep)
   await expect(pageIndicator(second.page)).toHaveText(hostStep)
   await expect(pageIndicator(third.page)).toHaveText(hostStep)
 

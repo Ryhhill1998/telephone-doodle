@@ -15,6 +15,10 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['html', { open: 'never' }], ['list']] : 'list',
+  // A round only ends once all 3 players' submissions round-trip through the
+  // server and broadcast back out -- a slower CI runner needs more than the
+  // 5s default for that to land.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',

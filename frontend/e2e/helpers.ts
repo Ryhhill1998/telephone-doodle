@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test'
+import { expect } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /** Everything here drives the real UI the way a player would -- accessible
  * labels and button text, the same names used by `frontend/src`'s components
@@ -54,13 +55,30 @@ const pickFirstWordOption = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Draw it' }).click()
 }
 
+/** `DrawingCanvas` sizes its backing store from a `ResizeObserver` on mount,
+ * so it can report "visible" with a stale zero-size box for a moment after
+ * the element appears. Poll until layout has actually settled. */
+const waitForLaidOutBox = async (
+  locator: Locator,
+): Promise<{ x: number; y: number; width: number; height: number }> => {
+  await locator.waitFor()
+  await expect
+    .poll(async () => {
+      const box = await locator.boundingBox()
+      return box !== null && box.width > 0 && box.height > 0
+    })
+    .toBe(true)
+
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('element has no bounding box after layout settled')
+  return box
+}
+
 /** Draws a brush stroke across the canvas and, optionally, a fill -- the
  * product's two pointer-driven drawing tools -- then submits the page. */
 const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } = {}): Promise<void> => {
   const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
-  await canvas.waitFor()
-  const box = await canvas.boundingBox()
-  if (box === null) throw new Error('drawing canvas has no bounding box')
+  const box = await waitForLaidOutBox(canvas)
 
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.2)
   await page.mouse.down()
