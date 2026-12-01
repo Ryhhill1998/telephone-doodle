@@ -14,8 +14,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 8 Frontend foundation and lobby
 - [x] 9 Drawing canvas component
 - [x] 10 Gameplay screens
-- [ ] 11 Reveal and finished screen  <- NEXT
-- [ ] 12 End-to-end tests
+- [x] 11 Reveal and finished screen
+- [ ] 12 End-to-end tests  <- NEXT
 - [ ] 13 Packaging
 - [ ] 14 Terraform for GCP
 - [ ] 15 Bootstrap
@@ -42,6 +42,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - Dev-only `/sandbox` route (gated on `import.meta.env.DEV`, stripped from the production bundle) for trying the canvas outside a running game.
 - Gameplay screens (Step 10, 2 PRs): `game/screen.ts`'s `screenFor` maps a `state` snapshot to the right screen (word-vs-draw in round 0 keys off `word` being `null`, not `options`, which stays populated after picking); `game/drafts.ts` saves/restores in-progress drawings and guesses to `localStorage` (24h TTL, cleared on submit). `components/Word.tsx`, `Draw.tsx`, `Guess.tsx`, `Waiting.tsx` and `RoundHeader.tsx` are wired into `Room.tsx`; `DrawingCanvas` gained an `initialStrokes` prop for draft restore.
 - Manually verified end-to-end against the real backend: 3 tabs played a full game to the `reveal` phase; book-passing matches the product spec's `(seat - round) mod N` exactly (checked against the Postgres snapshot).
+- Reveal and Finished screens (Step 11, 1 PR): `components/Reveal.tsx` renders `state.reveal`'s shared pointer (word card at step 0, then one step per page); only the host gets Back/Next/keyboard-arrow controls (server-enforced), everyone else gets a "is turning the pages" follow message. `components/Finished.tsx`'s "Play again" calls `createRoom` for a brand new room, same as Home's create flow.
+- `index.css` gained `.page`/`.dots`/`.btnrow`/`.books`/`.book` from `frontend/design/prototype.html`, reusing the existing `.canvaswrap`/`.note`/`.follow`/`.av` primitives for reveal page content and avatars.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
 - Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
