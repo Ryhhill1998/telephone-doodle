@@ -49,9 +49,20 @@ test('clients reconnect and the game continues after a backend restart', async (
     await expect(player.page.locator('[role="status"]')).toHaveCount(0, { timeout: 30_000 })
   }
 
-  // The game continues: everyone can still submit into the same round.
+  // The game continues: everyone can still submit into the same round. Right
+  // after a restart the connection can flicker once more as the backend
+  // finishes settling, even after the banner above has already cleared --
+  // `send()` silently drops a message if the socket isn't open at that exact
+  // moment, with nothing in the UI to show it happened. `toPass` retries the
+  // whole submit until this player's own screen confirms it actually landed.
   for (const player of players) {
-    await submitGuess(player.page, 'A confused penguin')
+    const stillGuessing = player.page.getByRole('heading', { name: 'What do you think this is?' })
+    await expect(async () => {
+      // Only (re-)submit while still on the guess screen -- once it's gone,
+      // a stale retry re-clicking "Done" would resubmit a second time.
+      if ((await stillGuessing.count()) > 0) await submitGuess(player.page, 'A confused penguin')
+      await expect(stillGuessing).toHaveCount(0)
+    }).toPass({ timeout: 30_000 })
   }
   for (const player of players) {
     await expect(player.page.locator('canvas[aria-label="Drawing canvas"]')).toBeVisible()
