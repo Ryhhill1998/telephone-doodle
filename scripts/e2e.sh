@@ -35,7 +35,9 @@ ALLOWED_ORIGINS="${FRONTEND_ORIGIN}" uv --directory "${BACKEND_DIR}" run uvicorn
   --host 127.0.0.1 --port "${BACKEND_PORT}" &
 
 echo "Starting the frontend preview server on ${FRONTEND_ORIGIN}..."
-npm --prefix "${FRONTEND_DIR}" run preview -- --port "${FRONTEND_PORT}" --strictPort &
+# `--host 127.0.0.1` pins the bind address: unqualified `localhost` resolves
+# to ::1 first on some runners, which a 127.0.0.1 health check can't reach.
+npm --prefix "${FRONTEND_DIR}" run preview -- --host 127.0.0.1 --port "${FRONTEND_PORT}" --strictPort &
 
 echo "Waiting for both to answer..."
 for _ in $(seq 1 60); do
