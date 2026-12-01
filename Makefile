@@ -109,6 +109,14 @@ frontend-build: ## Build the production frontend bundle
 	$(NPM) run build
 
 # ---------------------------------------------------------------------------
+# End-to-end tests
+# ---------------------------------------------------------------------------
+
+.PHONY: e2e
+e2e: db ## Build the frontend, start it with the backend, and run the Playwright suite
+	./scripts/e2e.sh
+
+# ---------------------------------------------------------------------------
 # Umbrellas
 # ---------------------------------------------------------------------------
 
