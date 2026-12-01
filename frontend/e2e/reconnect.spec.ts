@@ -62,10 +62,18 @@ test('a non-host reconnects mid-round and mid-reveal', async ({ players }) => {
 
   // Reveal: move a couple of pages in, then reload the non-host -- they
   // should land back on whatever page the group had already reached.
-  await clickRevealForward(host.page)
-  await clickRevealForward(host.page)
+  // Each click only resolves once the click itself completes, not once its
+  // broadcast lands -- for every page involved, wait for that page's own
+  // indicator to actually reflect the click before relying on it, same as
+  // full-game.spec.ts's reveal-sync check.
   const pageIndicator = (page: typeof second.page) => page.getByText(/^Page \d+ of \d+$/)
-  const stepBefore = await pageIndicator(second.page).innerText()
+  for (let i = 0; i < 2; i++) {
+    const beforeClick = await pageIndicator(host.page).innerText()
+    await clickRevealForward(host.page)
+    await expect.poll(() => pageIndicator(host.page).innerText()).not.toBe(beforeClick)
+  }
+  const stepBefore = await pageIndicator(host.page).innerText()
+  await expect(pageIndicator(second.page)).toHaveText(stepBefore)
 
   await second.page.reload()
 
