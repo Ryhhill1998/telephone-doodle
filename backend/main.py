@@ -94,3 +94,16 @@ def healthz() -> dict[str, str]:
     database able to fail a deploy.
     """
     return {"status": "ok"}
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    """External health check for `deploy-api.yml`'s traffic-switch gate.
+
+    Cloud Run reserves whatever path is configured as the container's
+    `startup_probe` and never routes public traffic to it, so a GitHub
+    Actions `curl` against `/healthz` always 404s regardless of the app's
+    actual health. This route exists purely so something outside the
+    cluster can observe the same liveness signal.
+    """
+    return {"status": "ok"}
