@@ -46,6 +46,18 @@ def test_healthz_returns_ok() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_health_returns_ok() -> None:
+    """The external check `deploy-api.yml` curls, distinct from `/healthz`.
+
+    Cloud Run reserves the startup-probe path from public traffic, so the
+    workflow needs a route `/healthz` itself can never serve externally.
+    """
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_startup_creates_the_schema() -> None:
     """There is no migration step: booting the app is what makes the tables.
 

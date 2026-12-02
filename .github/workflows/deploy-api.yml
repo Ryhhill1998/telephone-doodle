@@ -1,7 +1,12 @@
 # Builds and deploys the API to Cloud Run with a health-gated traffic switch.
-# The new revision never receives traffic until its own /healthz passes, and
+# The new revision never receives traffic until its own /health passes, and
 # traffic is moved back to the previous revision if the post-switch check
 # fails. Terraform is not run here; infra changes are applied by hand.
+#
+# /health, not /healthz: Cloud Run reserves whatever path is configured as
+# the container's startup_probe and never routes public traffic to it, so
+# this workflow's own curl needs a different path than the one in
+# infrastructure/cloud_run.tf.
 name: Deploy API
 
 on:
@@ -85,7 +90,7 @@ jobs:
       - name: Health-check the candidate revision
         run: |
           set -euo pipefail
-          url="${{ steps.candidate.outputs.url }}/healthz"
+          url="${{ steps.candidate.outputs.url }}/health"
           for attempt in $(seq 1 24); do
             if curl -fsS --max-time 5 "$url"; then
               echo "Candidate is healthy."
@@ -105,7 +110,7 @@ jobs:
       - name: Health-check the live URL, rolling back on failure
         run: |
           set -euo pipefail
-          url="${{ vars.VITE_API_URL }}/healthz"
+          url="${{ vars.VITE_API_URL }}/health"
           for attempt in $(seq 1 24); do
             if curl -fsS --max-time 5 "$url"; then
               echo "Live service is healthy on the new revision."
