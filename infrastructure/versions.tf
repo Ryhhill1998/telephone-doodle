@@ -1,4 +1,4 @@
-# Remote state (GCS bucket) is added here in Step 15, once the bucket exists.
+# Remote state (GCS bucket) is added here once the bucket exists.
 # Until then this runs on local state for `fmt` / `validate` / `plan` only.
 
 terraform {

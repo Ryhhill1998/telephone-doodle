@@ -1,7 +1,6 @@
-# iam.googleapis.com and cloudresourcemanager.googleapis.com aren't named in
-# the step plan but are required prerequisites: iam.tf creates service
-# accounts and IAM bindings, and monitoring.googleapis.com backs the budget's
-# email notification channel in budget.tf.
+# iam.googleapis.com and cloudresourcemanager.googleapis.com are required by
+# iam.tf's service accounts and IAM bindings; monitoring.googleapis.com backs
+# budget.tf's email notification channel.
 locals {
   apis = [
     "run.googleapis.com",

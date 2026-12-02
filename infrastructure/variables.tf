@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "GCP project id (globally unique, chosen in Step 0)."
+  description = "GCP project id (globally unique)."
   type        = string
   default     = "telephone-doodle-9e7a70a4"
 }
@@ -38,7 +38,7 @@ variable "budget_alert_email" {
 }
 
 # Rate limits and abuse-protection caps, mirroring backend/settings.py's
-# defaults (Step 6) so production starts out matching local dev.
+# defaults so production starts out matching local dev.
 variable "rate_limit_create_room_per_minute" {
   type    = number
   default = 5
