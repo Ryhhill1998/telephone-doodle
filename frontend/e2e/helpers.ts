@@ -122,10 +122,21 @@ const submitGuess = async (page: Page, text: string): Promise<void> => {
 const clickRevealForward = async (hostPage: Page): Promise<string> => {
   const button = hostPage.getByRole('button', { name: /^(Next page|Next book|Finish game)$/ })
   const label = await button.innerText()
-  // Every one of these clicks triggers a broadcast-driven re-render (the
-  // last one swaps the whole screen to Finished); `force` skips Playwright's
-  // visual-stability wait, which otherwise sometimes loses the race against
-  // that re-render and burns most of the test's timeout budget retrying.
+  // Every one of these clicks triggers a broadcast-driven re-render; `force`
+  // skips Playwright's visual-stability wait, which otherwise sometimes loses
+  // the race against that re-render and burns most of the test's timeout
+  // budget retrying.
+  if (label === 'Finish game') {
+    // This click's own broadcast unmounts the button entirely (swaps to the
+    // Finished screen) rather than updating it in place, so a lost race
+    // leaves Playwright retrying a selector that will never match again --
+    // bound the click and confirm completion via the Finished heading
+    // instead of trusting the click itself to resolve.
+    await button.click({ force: true, timeout: 5_000 }).catch(() => {})
+    await hostPage.getByRole('heading', { name: "That's a wrap!" }).waitFor()
+    return label
+  }
+
   await button.click({ force: true })
   return label
 }
