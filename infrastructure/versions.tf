@@ -1,8 +1,10 @@
-# Remote state (GCS bucket) is added here once the bucket exists.
-# Until then this runs on local state for `fmt` / `validate` / `plan` only.
-
 terraform {
   required_version = "~> 1.17"
+
+  backend "gcs" {
+    bucket = "telephone-doodle-9e7a70a4-tfstate"
+    prefix = "terraform/state"
+  }
 
   required_providers {
     google = {
