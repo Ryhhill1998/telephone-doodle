@@ -1,0 +1,120 @@
+# Builds and deploys the API to Cloud Run with a health-gated traffic switch.
+# The new revision never receives traffic until its own /healthz passes, and
+# traffic is moved back to the previous revision if the post-switch check
+# fails. Terraform is not run here; infra changes are applied by hand.
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  REGION: ${{ vars.GCP_REGION }}
+  SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+  IMAGE: ${{ vars.ARTIFACT_REGISTRY_PATH }}/api:${{ github.sha }}
+
+jobs:
+  deploy:
+    name: Build, deploy and health-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: google-github-actions/auth@v3.0.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT_EMAIL }}
+
+      - uses: google-github-actions/setup-gcloud@v3.0.1
+
+      - run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}
+
+      - name: Record the revision currently serving traffic
+        id: previous
+        run: |
+          set -euo pipefail
+          prev=$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json \
+            | jq -r '.status.traffic[] | select(.percent == 100) | .revisionName')
+          echo "revision=${prev}" >> "$GITHUB_OUTPUT"
+          echo "Previous revision: ${prev}"
+
+      - name: Deploy new revision without traffic
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --image="$IMAGE" \
+            --region="$REGION" \
+            --no-traffic \
+            --tag=candidate \
+            --quiet
+
+      - name: Find the candidate revision and URL
+        id: candidate
+        run: |
+          set -euo pipefail
+          info=$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json \
+            | jq -r '.status.traffic[] | select(.tag == "candidate") | [.revisionName, .url] | @tsv')
+          revision=$(echo "$info" | cut -f1)
+          url=$(echo "$info" | cut -f2)
+          echo "revision=${revision}" >> "$GITHUB_OUTPUT"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          echo "Candidate revision: ${revision} (${url})"
+
+      - name: Health-check the candidate revision
+        run: |
+          set -euo pipefail
+          url="${{ steps.candidate.outputs.url }}/healthz"
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 5 "$url"; then
+              echo "Candidate is healthy."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/24: not healthy yet, retrying in 5s..."
+            sleep 5
+          done
+          echo "::error::Candidate revision never passed /healthz; traffic was not switched."
+          exit 1
+
+      - name: Shift all traffic to the new revision
+        run: |
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" \
+            --to-revisions="${{ steps.candidate.outputs.revision }}=100"
+
+      - name: Health-check the live URL, rolling back on failure
+        run: |
+          set -euo pipefail
+          url="${{ vars.VITE_API_URL }}/healthz"
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 5 "$url"; then
+              echo "Live service is healthy on the new revision."
+              exit 0
+            fi
+            echo "Attempt ${attempt}/24: not healthy yet, retrying in 5s..."
+            sleep 5
+          done
+          echo "::error::Live service failed /healthz after the traffic switch; rolling back."
+          gcloud run services update-traffic "$SERVICE" --region "$REGION" \
+            --to-revisions="${{ steps.previous.outputs.revision }}=100"
+          exit 1
