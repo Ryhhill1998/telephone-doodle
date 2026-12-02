@@ -35,10 +35,8 @@ jobs:
       - uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
-          # The Makefile and this workflow are shared infrastructure for the
-          # backend and frontend jobs, so a change to either re-runs both.
-          # `infrastructure/**` has no Makefile targets until Step 14; the infra
-          # filter widens to include them in that step.
+          # The Makefile and this workflow are shared infrastructure for all
+          # three jobs, so a change to either re-runs all of them.
           filters: |
             backend:
               - 'backend/**'
@@ -51,6 +49,8 @@ jobs:
               - '.github/workflows/ci.yml'
             infra:
               - 'infrastructure/**'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
 
   backend:
     name: Backend
