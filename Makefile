@@ -9,6 +9,7 @@ SHELL := bash
 COMPOSE := docker compose -f docker-compose.dev.yml
 UV      := uv --directory backend
 NPM     := npm --prefix frontend
+TF      := terraform -chdir=infrastructure
 
 # Local development and test database, started by `make db`. CI overrides this to
 # point at its Postgres service container.
@@ -135,3 +136,9 @@ ci-backend: backend-lint backend-test ## CI: backend lint and tests
 
 .PHONY: ci-frontend
 ci-frontend: frontend-lint frontend-typecheck frontend-test frontend-build ## CI: frontend checks and build
+
+.PHONY: ci-infra
+ci-infra: ## CI: Terraform format and config validation (no credentials, no plan)
+	$(TF) init -backend=false
+	$(TF) fmt -check -recursive
+	$(TF) validate
