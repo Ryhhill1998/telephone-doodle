@@ -19,6 +19,7 @@ from datetime import timedelta
 from typing import Any, NamedTuple, Self
 
 import psycopg
+from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
@@ -76,6 +77,11 @@ class Database:
     """Owns one `psycopg` pool and every query the app makes through it."""
 
     def __init__(self, conninfo: str) -> None:
+        # Neon's console copies channel_binding=require, which the libpq
+        # bundled in psycopg's binary wheel can't honour. sslmode=require
+        # still applies; only the channel-binding proof is dropped.
+        conninfo = make_conninfo(conninfo, channel_binding="disable")
+
         self._pool = AsyncConnectionPool(
             conninfo,
             kwargs={
