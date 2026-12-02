@@ -49,5 +49,4 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `frontend/firebase.json` (Step 13 PR): SPA rewrite, immutable cache on `/assets/**`, no-cache on `index.html`. `frontend/.env.production.example` documents `VITE_API_URL`; the real Firebase project/`.firebaserc` come in Step 15.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
-- Step 14: `ALLOWED_ORIGINS` needs both `https://<project>.web.app` and `https://<project>.firebaseapp.com`. Also at the start of Step 14: re-verify the free-tier figures from Step 0b, upgrade Terraform, and add `Makefile` and `ci.yml` to the infra path filter.
 - Step 14/15: Step 15 will fail its first `terraform apply` as written (Cloud Run needs a secret version that is only added in 15.4). Use a two-pass bootstrap: apply everything except the Cloud Run service, add the secret version by hand, then apply again.
