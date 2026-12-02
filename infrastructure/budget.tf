@@ -1,5 +1,7 @@
 data "google_billing_account" "this" {
   billing_account = var.billing_account_id
+
+  depends_on = [google_project_service.this]
 }
 
 resource "google_monitoring_notification_channel" "budget_email" {

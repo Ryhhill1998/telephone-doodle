@@ -17,9 +17,9 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 11 Reveal and finished screen
 - [x] 12 End-to-end tests
 - [x] 13 Packaging
-- [ ] 14 Terraform for GCP  <- NEXT
-- [ ] 15 Bootstrap
-- [ ] 16 CD pipelines
+- [x] 14 Terraform for GCP
+- [x] 15 Bootstrap
+- [ ] 16 CD pipelines  <- NEXT
 - [ ] 17 Live verification and docs
 
 ## What exists
@@ -47,6 +47,7 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `frontend/e2e/` (Step 12 PR): Playwright, three browser contexts as three players, against a real production build and real backend/Postgres (`make e2e` / `scripts/e2e.sh`). Scenarios: full 3-player game, non-host refresh mid-round/mid-reveal, host kicks a player, backend-restart reconnect, rate-limit 429. Chromium + WebKit on the full-game scenario; the two full-game-length scenarios are `test.slow()`.
 - `backend/Dockerfile` (Step 13 PR): multi-stage, `python:3.15-slim` both stages, uv's documented Docker pattern (binary copied from `ghcr.io/astral-sh/uv`), runs as non-root, `CMD` uses `exec` so uvicorn is PID 1 and receives `SIGTERM` directly. ~246MB image; manually verified a 3-tab game and a clean `docker stop` (closes sockets 1012, exits well under 10s) against local Postgres.
 - `frontend/firebase.json` (Step 13 PR): SPA rewrite, immutable cache on `/assets/**`, no-cache on `index.html`. `frontend/.env.production.example` documents `VITE_API_URL`; the real Firebase project/`.firebaserc` come in Step 15.
+- GCP project `telephone-doodle-9e7a70a4` is live (Step 14/15 PR): everything in `infrastructure/` applied — Cloud Run placeholder service, Artifact Registry, WIF, Secret Manager, budget, Firebase Hosting site. Terraform state is remote (GCS bucket, versioned). Neon Postgres project exists (AWS `eu-west-2`, database `doodle`); its connection string is in Secret Manager as `database-url` version 1. GitHub repo variables set for Step 16's CD pipelines. See `infrastructure/README.md` for the full bootstrap order and its deviations from `step-15.md` as written.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
-- Step 14/15: Step 15 will fail its first `terraform apply` as written (Cloud Run needs a secret version that is only added in 15.4). Use a two-pass bootstrap: apply everything except the Cloud Run service, add the secret version by hand, then apply again.
+(none)
