@@ -50,6 +50,26 @@ after a minute or two. `versions.tf`'s providers set `user_project_override`
 that API quota attributes correctly for ADC-based auth (`google_billing_budget`
 needs this explicitly).
 
+## Deploys
+
+`.github/workflows/deploy-api.yml` and `deploy-frontend.yml` (Step 16) deploy
+on every push to `main` that touches `backend/**` or `frontend/**`
+respectively, authenticated via the same Workload Identity Federation as this
+bootstrap (`doodle-deploy`). Terraform is **not** run by either workflow;
+infra changes stay manual (`terraform plan`, my approval, `terraform apply`),
+as in the rest of this document.
+
+- **API**: builds and pushes an image tagged with the commit SHA, deploys it
+  with `--no-traffic --tag=candidate`, health-checks the candidate's own
+  `/healthz`, then shifts all traffic to it and health-checks the live URL
+  again. A failed post-switch check moves traffic straight back to the
+  revision that was serving before the deploy.
+- **Frontend**: builds with `VITE_API_URL` from the `VITE_API_URL` repo
+  variable and runs `firebase deploy --only hosting`. Firebase Hosting keeps
+  every previous release, so **rollback is one click**: Hosting dashboard →
+  Release history → pick the previous release → **Rollback**. The scriptable
+  equivalent is `firebase hosting:clone <project-id>:<version-id> <project-id>:live`.
+
 ## Verifying it worked
 
 - `terraform -chdir=infrastructure plan` shows "No changes."
