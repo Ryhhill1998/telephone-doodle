@@ -1,5 +1,3 @@
-# --- Cloud Run runtime service account: only reads the one secret it needs ---
-
 resource "google_service_account" "runtime" {
   project      = google_project.this.project_id
   account_id   = "doodle-api-runtime"
@@ -12,9 +10,6 @@ resource "google_secret_manager_secret_iam_member" "runtime_secret_accessor" {
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.runtime.email}"
 }
-
-# --- GitHub Actions deploy service account: push image, deploy Cloud Run and ---
-# --- Hosting, and impersonate the runtime service account. No keys: WIF only. ---
 
 resource "google_service_account" "deploy" {
   project      = google_project.this.project_id
@@ -45,9 +40,6 @@ resource "google_service_account_iam_member" "deploy_acts_as_runtime" {
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${google_service_account.deploy.email}"
 }
-
-# --- Workload Identity Federation: GitHub Actions proves who it is with a ---
-# --- short-lived OIDC token, scoped to this repo and the main branch only. ---
 
 resource "google_iam_workload_identity_pool" "github" {
   project                   = google_project.this.project_id
