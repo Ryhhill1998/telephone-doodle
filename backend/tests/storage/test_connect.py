@@ -72,6 +72,17 @@ async def test_connect_gives_up_on_a_database_that_is_simply_not_there() -> None
     assert pool.waits == database_module.CONNECT_ATTEMPTS
 
 
+def test_channel_binding_is_always_disabled() -> None:
+    """Neon's pooled connection string ships `channel_binding=require`, which the
+    libpq bundled in psycopg's binary wheel rejects outright. Forcing it off has
+    to happen regardless of what the secret contains.
+    """
+    database = Database("postgresql://u:p@host/db?sslmode=require&channel_binding=require")
+
+    assert "channel_binding=disable" in database._pool.conninfo
+    assert "sslmode=require" in database._pool.conninfo
+
+
 async def test_an_id_collision_is_not_mistaken_for_a_taken_room_code(
     db: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
