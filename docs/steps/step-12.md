@@ -13,4 +13,6 @@ Playwright tests in `frontend/e2e/` that drive the real UI against the real back
 
 **Review checklist:** `make e2e` passes locally on a clean checkout and in CI; each scenario above exists; no flaky retries needed locally.
 
+**Deviation:** `clickRevealForward` (`frontend/e2e/helpers.ts`) bounds the `finish_reveal` click to a 5s timeout and confirms completion via the Finished heading instead of awaiting the click itself. That click's own broadcast unmounts the button entirely (server-authoritative state swaps the whole screen), so a lost race against the re-render left Playwright retrying a selector that would never match again until the full test timeout killed the browser -- surfaced as a webkit-only `full-game.spec.ts` hang in CI.
+
 ---
