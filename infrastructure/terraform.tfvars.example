@@ -1,0 +1,3 @@
+billing_account_id     = "XXXXXX-XXXXXX-XXXXXX"
+billing_currency_code  = "GBP"
+budget_alert_email     = "you@example.com"
