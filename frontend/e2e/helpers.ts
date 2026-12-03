@@ -118,26 +118,38 @@ const submitGuess = async (page: Page, text: string): Promise<void> => {
 }
 
 /** Clicks the host's single forward control, whatever it's currently
- * labelled ("Next page" mid-book, "Next book"/"Finish game" at its end). */
+ * labelled ("Next page" mid-book, "Next book"/"Finish game" at its end).
+ *
+ * Every click triggers a broadcast-driven re-render, which occasionally
+ * races the click itself: the button is swapped out between Playwright
+ * resolving it and the click landing, so the click is silently lost (the
+ * label alone can't detect this -- "Next page" repeats across every page of
+ * a multi-page book). Confirming via the step counter and retrying the
+ * whole click-and-confirm cycle on a short bound, rather than trusting a
+ * single unbounded click, is what survives that race -- and fails within
+ * seconds instead of hanging for the rest of the test's budget if the UI is
+ * genuinely stuck. */
 const clickRevealForward = async (hostPage: Page): Promise<string> => {
   const button = hostPage.getByRole('button', { name: /^(Next page|Next book|Finish game)$/ })
   const label = await button.innerText()
-  // Every one of these clicks triggers a broadcast-driven re-render; `force`
-  // skips Playwright's visual-stability wait, which otherwise sometimes loses
-  // the race against that re-render and burns most of the test's timeout
-  // budget retrying.
+  const finished = hostPage.getByRole('heading', { name: "That's a wrap!" })
+
   if (label === 'Finish game') {
-    // This click's own broadcast unmounts the button entirely (swaps to the
-    // Finished screen) rather than updating it in place, so a lost race
-    // leaves Playwright retrying a selector that will never match again --
-    // bound the click and confirm completion via the Finished heading
-    // instead of trusting the click itself to resolve.
-    await button.click({ force: true, timeout: 5_000 }).catch(() => {})
-    await hostPage.getByRole('heading', { name: "That's a wrap!" }).waitFor()
+    await expect(async () => {
+      await button.click({ timeout: 3_000 })
+      await expect(finished).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 15_000 })
     return label
   }
 
-  await button.click({ force: true })
+  const step = hostPage.getByText(/^Page \d+ of \d+$/)
+  const previousStep = await step.innerText()
+
+  await expect(async () => {
+    await button.click({ timeout: 3_000 })
+    await expect(step).not.toHaveText(previousStep, { timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+
   return label
 }
 

@@ -13,6 +13,6 @@ Playwright tests in `frontend/e2e/` that drive the real UI against the real back
 
 **Review checklist:** `make e2e` passes locally on a clean checkout and in CI; each scenario above exists; no flaky retries needed locally.
 
-**Deviation:** `clickRevealForward` (`frontend/e2e/helpers.ts`) bounds the `finish_reveal` click to a 5s timeout and confirms completion via the Finished heading instead of awaiting the click itself. That click's own broadcast unmounts the button entirely (server-authoritative state swaps the whole screen), so a lost race against the re-render left Playwright retrying a selector that would never match again until the full test timeout killed the browser -- surfaced as a webkit-only `full-game.spec.ts` hang in CI.
+**Deviation:** `clickRevealForward` (`frontend/e2e/helpers.ts`) confirms every reveal click against an effect that changes on every step (the "Page X of Y" counter, or the Finished heading for the terminal click) and retries the whole click-and-confirm cycle on a 15s bound if the effect doesn't land. An earlier version used `force: true` to dodge Playwright's visual-stability wait, which occasionally let a click fire on a node already being replaced by the next broadcast-driven re-render and silently do nothing; the label text alone can't detect this, since "Next page" repeats across every page of a multi-page book. That surfaced in CI as `full-game.spec.ts` hanging for the full test timeout, on a different locator each time depending on which click was lost.
 
 ---
