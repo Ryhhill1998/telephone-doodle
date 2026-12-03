@@ -10,10 +10,14 @@ const MAX_ATTEMPTS = 10
  * friendly message instead of a raw error.
  *
  * This is the one scenario that deliberately exhausts a shared, per-IP limit
- * on the one backend every other test also shares, so before finishing it
- * waits for the window to clear -- via `expect.poll`, not a fixed sleep --
- * so whichever scenario happens to run next (same file list, either browser
- * project) never sees a stray 429 of its own.
+ * on the one backend every other test also shares. It used to also wait for
+ * the window to clear before finishing, via a confirming probe -- but that
+ * probe is itself a create-room attempt, so recording its own success could
+ * refill the window right back to the cap a moment after confirming it
+ * clear, racing whichever scenario ran next into a 429 of its own. Rather
+ * than guess at a wait that's actually clear, `createRoomViaUI` now retries
+ * through a transient 429 itself, so no scenario here needs to leave the
+ * limiter cold for its neighbours.
  */
 test('a 429 from the create-room limiter shows the friendly message', async ({ page }) => {
   const createRoom = () => page.request.post(`${BACKEND_ORIGIN}/api/rooms`, { data: { name: 'Rate' } })
@@ -31,8 +35,4 @@ test('a 429 from the create-room limiter shows the friendly message', async ({ p
 
   await expect(page.getByRole('alert')).toHaveText('Too many tries. Wait a minute, then try again.')
   await expect(page).toHaveURL(/\/$/)
-
-  await expect
-    .poll(async () => (await createRoom()).status(), { timeout: 65_000, intervals: [2_000] })
-    .not.toBe(429)
 })
