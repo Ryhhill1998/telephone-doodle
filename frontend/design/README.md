@@ -40,7 +40,7 @@ Everything is in `prototype.html`, top to bottom:
 | Waiting | A disconnected player the host can skip, after skipping, everyone done |
 | Guess | The previous page left blank (skipped) |
 | Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page |
-| Banner | None, Reconnecting, "Waking things up" (shown on every in-game screen) |
+| Banner | None, Connecting, "Waking things up", Reconnecting, Stuck (with a Try again button) — shown on every in-game screen |
 | Theme | Auto, Light, Dark |
 
 The prototype is also clickable end to end: create a room, shuffle and remove players, start, pick or type a word, draw (brush, fill, eraser, custom colour, brush-size slider, undo, clear), and click through to the reveal and the finished screen. Your own drawing shows up as page 2 in the reveal.

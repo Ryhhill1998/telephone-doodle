@@ -119,6 +119,9 @@ button,input{font:inherit; color:inherit}
 .note .s{font-size:14px; line-height:1.4}
 
 .banner{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 24px; background:var(--solid); color:var(--on-solid); font-size:14px; font-weight:600}
+.banner.stuck{justify-content:space-between; flex-wrap:wrap; row-gap:8px}
+.banner .retry{flex:none; height:32px; padding:0 14px; border-radius:10px; border:1.5px solid var(--on-solid); background:transparent; color:var(--on-solid); font-size:13px; font-weight:600; cursor:pointer}
+.banner .retry:hover{filter:brightness(1.15)}
 .spin{width:16px; height:16px; border:2.5px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .8s linear infinite; flex:none; opacity:.9}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
@@ -305,7 +308,12 @@ function head(round){
 }
 function banner(){
   if (!S.banner || S.view==="home" || S.view==="removed") return "";
-  const msg = S.banner==="reconnecting" ? "Reconnecting..." : "Waking things up. This can take a few seconds.";
+  if (S.banner==="stuck"){
+    return '<div class="banner stuck" role="status"><span class="row" style="gap:10px"><span class="spin" aria-hidden="true"></span>This is taking longer than usual.</span><button class="retry" data-act="retry-connection">Try again</button></div>';
+  }
+  const msg = S.banner==="reconnecting" ? "Reconnecting..."
+            : S.banner==="waking" ? "Waking things up. This can take a few seconds."
+            : "Connecting...";
   return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>'+msg+'</div>';
 }
 
@@ -610,7 +618,7 @@ function rail(){
     '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
     '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Waking up",S.banner==="waking","banner","waking")+'</span>'+
+    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Connecting",S.banner==="loading","banner","loading")+b("Waking up",S.banner==="waking","banner","waking")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Stuck",S.banner==="stuck","banner","stuck")+'</span>'+
     '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
     '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
 }
@@ -718,6 +726,7 @@ document.addEventListener("click", ev => {
   if (act==="rev-next"){ S.rev.i=Math.min(5,S.rev.i+1); return render(); }
   if (act==="rev-book"){ return go("done"); }
   if (act==="again"){ const theme=S.theme; S=fresh(); S.theme=theme; return go("home"); }
+  if (act==="retry-connection"){ S.banner="loading"; return render(); }
 });
 
 document.addEventListener("input", ev => {
