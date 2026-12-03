@@ -18,6 +18,7 @@ const ShuffleIcon = () => (
     <path
       d="M2.5 5h2.2c2.8 0 3.8 8 6.6 8h2.2M2.5 13h2.2c1 0 1.8-1 2.5-2.3M10.4 6.6C11 5.7 11.9 5 13.5 5h1M12.5 3l2 2-2 2M12.5 11l2 2-2 2"
       fill="none"
+      stroke="currentColor"
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
