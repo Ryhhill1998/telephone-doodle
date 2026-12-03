@@ -136,9 +136,18 @@ const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } 
   await submitCurrentDraw(page)
 }
 
+/** Same race as `submitCurrentDraw`: the guess's "Done" click sends over the
+ * same `send()` that silently drops a message if the socket isn't `OPEN` at
+ * that exact moment, so it confirms against the guess input leaving the
+ * page rather than trusting the click. */
 const submitGuess = async (page: Page, text: string): Promise<void> => {
-  await page.getByLabel('Your guess').fill(text)
-  await page.getByRole('button', { name: 'Done' }).click()
+  const input = page.getByLabel('Your guess')
+
+  await expect(async () => {
+    await input.fill(text, { timeout: 3_000 })
+    await page.getByRole('button', { name: 'Done' }).click({ timeout: 3_000 })
+    await expect(input).toHaveCount(0, { timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /** Clicks the host's single forward control, whatever it's currently
