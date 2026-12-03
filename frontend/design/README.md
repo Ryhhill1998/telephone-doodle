@@ -102,4 +102,4 @@ Add these here when they are designed, then remove them from this list:
 
 - A bespoke in-app colour picker (only if the native one proves a problem; it would be a design change)
 - Error and empty states for a lost connection during the reveal
-- Anything in the v1 backlog in `docs/plan/07-v1-backlog.md` (scoring, voting, highlights, a history page)
+- Any new feature requested from playtesting feedback (scoring, voting, highlights, a history page, etc.) — design it here before it's built
