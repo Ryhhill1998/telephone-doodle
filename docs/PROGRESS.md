@@ -19,8 +19,8 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - [x] 13 Packaging
 - [x] 14 Terraform for GCP
 - [x] 15 Bootstrap
-- [ ] 16 CD pipelines  <- NEXT
-- [ ] 17 Live verification and docs
+- [x] 16 CD pipelines
+- [ ] 17 Live verification and docs  <- NEXT
 
 ## What exists
 - Repo `Ryhhill1998/telephone-doodle` (public). Personal-repo commits use the GitHub noreply identity, never the work email.
@@ -48,6 +48,9 @@ Update at the end of every step: tick it and add at most 5 lines under "What exi
 - `backend/Dockerfile` (Step 13 PR): multi-stage, `python:3.15-slim` both stages, uv's documented Docker pattern (binary copied from `ghcr.io/astral-sh/uv`), runs as non-root, `CMD` uses `exec` so uvicorn is PID 1 and receives `SIGTERM` directly. ~246MB image; manually verified a 3-tab game and a clean `docker stop` (closes sockets 1012, exits well under 10s) against local Postgres.
 - `frontend/firebase.json` (Step 13 PR): SPA rewrite, immutable cache on `/assets/**`, no-cache on `index.html`. `frontend/.env.production.example` documents `VITE_API_URL`; the real Firebase project/`.firebaserc` come in Step 15.
 - GCP project `telephone-doodle-9e7a70a4` is live (Step 14/15 PR): everything in `infrastructure/` applied — Cloud Run placeholder service, Artifact Registry, WIF, Secret Manager, budget, Firebase Hosting site. Terraform state is remote (GCS bucket, versioned). Neon Postgres project exists (AWS `eu-west-2`, database `doodle`); its connection string is in Secret Manager as `database-url` version 1. GitHub repo variables set for Step 16's CD pipelines. See `infrastructure/README.md` for the full bootstrap order and its deviations from `step-15.md` as written.
+- `.github/workflows/deploy-api.yml` and `deploy-frontend.yml` (Step 16, 2 PRs): health-gated Cloud Run traffic switch (build, `--no-traffic --tag=candidate`, poll the external check, shift traffic, re-check, rolling back on failure) and Firebase Hosting deploy; both authenticate via WIF. `backend/main.py` now has `/health` (public, used by the workflow) alongside `/healthz` (Cloud Run's internal startup probe only — the probe path isn't publicly routable). `infrastructure/README.md` documents both workflows plus the one-click Hosting rollback.
+- `storage/database.py`: `Database.__init__` forces `channel_binding=disable` via `psycopg.conninfo.make_conninfo` — Neon's console-copied connection string ships `channel_binding=require`, which the libpq bundled in psycopg's binary wheel can't honour and rejects outright.
+- `frontend/e2e/helpers.ts`: `clickRevealForward` and the new `submitCurrentDraw` confirm each UI action against an effect that actually, uniquely changes (a step counter, the canvas leaving) and retry on a 15s bound, replacing earlier `force: true`/swallowed-error patches that could silently no-op a click and hang a test for its full timeout. See `step-12.md`'s deviation notes for both instances.
 
 ## Open proposals (agreed in principle, not yet applied to the step files)
 (none)
