@@ -97,6 +97,26 @@ const canvasDataUrl = async (page: Page): Promise<string> => {
   return canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())
 }
 
+/** Clicks the Draw screen's `Done`, confirming the submit actually reached
+ * the server before moving on.
+ *
+ * `Draw.tsx`'s `handleDone` sends the page over the socket and otherwise
+ * changes nothing in the DOM itself -- if the socket isn't open yet (for
+ * example, moments after a `page.reload()`, while `useGameSocket` is still
+ * in its initial `connecting` state, before `ConnectionBanner` has anything
+ * to show), `send()` silently drops the message with nothing in the UI to
+ * reveal it happened. Confirm against the canvas leaving (this round's
+ * defining element, gone the instant the screen changes) and retry the
+ * whole click-and-confirm cycle on a short bound, same pattern as
+ * `clickRevealForward`. */
+const submitCurrentDraw = async (page: Page): Promise<void> => {
+  const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Done' }).click({ timeout: 3_000 })
+    await expect(canvas).toHaveCount(0, { timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 /** Draws a brush stroke and, optionally, a fill -- the product's two
  * pointer-driven drawing tools -- then submits the page. */
 const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } = {}): Promise<void> => {
@@ -109,7 +129,7 @@ const submitDrawRound = async (page: Page, { fill = false }: { fill?: boolean } 
     await canvas.click({ position: { x: box.width * 0.5, y: box.height * 0.5 } })
   }
 
-  await page.getByRole('button', { name: 'Done' }).click()
+  await submitCurrentDraw(page)
 }
 
 const submitGuess = async (page: Page, text: string): Promise<void> => {
@@ -176,6 +196,7 @@ export {
   seatOrder,
   shuffleSeats,
   startGame,
+  submitCurrentDraw,
   submitDrawRound,
   submitGuess,
   waitForLobby,
