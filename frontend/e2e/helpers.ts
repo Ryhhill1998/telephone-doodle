@@ -98,17 +98,11 @@ const canvasDataUrl = async (page: Page): Promise<string> => {
 }
 
 /** Clicks the Draw screen's `Done`, confirming the submit actually reached
- * the server before moving on.
- *
- * `Draw.tsx`'s `handleDone` sends the page over the socket and otherwise
- * changes nothing in the DOM itself -- if the socket isn't open yet (for
- * example, moments after a `page.reload()`, while `useGameSocket` is still
- * in its initial `connecting` state, before `ConnectionBanner` has anything
- * to show), `send()` silently drops the message with nothing in the UI to
- * reveal it happened. Confirm against the canvas leaving (this round's
- * defining element, gone the instant the screen changes) and retry the
- * whole click-and-confirm cycle on a short bound, same pattern as
- * `clickRevealForward`. */
+ * the server before moving on. `handleDone` sends over the socket and
+ * changes nothing else in the DOM, and `send()` silently drops the message
+ * if the socket isn't open yet (e.g. moments after a `page.reload()`) --
+ * confirm against the canvas leaving instead of trusting the click, same
+ * pattern as `clickRevealForward`. */
 const submitCurrentDraw = async (page: Page): Promise<void> => {
   const canvas = page.locator('canvas[aria-label="Drawing canvas"]')
   await expect(async () => {
