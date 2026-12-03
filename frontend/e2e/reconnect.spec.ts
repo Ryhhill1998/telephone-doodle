@@ -8,6 +8,7 @@ import {
   joinRoomViaUI,
   pickFirstWordOption,
   startGame,
+  submitCurrentDraw,
   submitDrawRound,
   submitGuess,
   waitForLobby,
@@ -54,7 +55,8 @@ test('a non-host reconnects mid-round and mid-reveal', async ({ players }) => {
   await submitDrawRound(host.page)
   await pickFirstWordOption(third.page)
   await submitDrawRound(third.page)
-  await second.page.getByRole('button', { name: 'Done' }).click()
+  // The draft from before the reload is already drawn, so no drawStroke here.
+  await submitCurrentDraw(second.page)
 
   // Round 1 (guess) and round 2 (draw, last for 3 players) go through as normal.
   for (const player of players) {
