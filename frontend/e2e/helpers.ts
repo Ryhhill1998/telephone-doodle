@@ -8,11 +8,21 @@ import type { Locator, Page } from '@playwright/test'
 
 const ROOM_CODE_PATTERN = /\/room\/([A-Z]{4})$/
 
+/** A neighbouring test can leave the shared, per-IP create-room limiter
+ * still warm, so a click here can land on the same 429 `rate-limit.spec.ts`
+ * tests directly -- the product's own message for that is "wait a minute,
+ * then try again", so this retries the whole click-and-confirm cycle out to
+ * the limiter's 60s window rather than assuming the first click always has
+ * quota. */
 const createRoomViaUI = async (page: Page, name: string): Promise<string> => {
   await page.goto('/')
   await page.getByLabel('Your name').fill(name)
-  await page.getByRole('button', { name: 'Create a room' }).click()
-  await page.waitForURL(ROOM_CODE_PATTERN)
+
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Create a room' }).click()
+    await page.waitForURL(ROOM_CODE_PATTERN, { timeout: 5_000 })
+  }).toPass({ timeout: 65_000 })
+
   const match = page.url().match(ROOM_CODE_PATTERN)
   if (match === null) throw new Error(`unexpected room URL: ${page.url()}`)
   return match[1]
