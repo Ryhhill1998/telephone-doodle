@@ -113,6 +113,14 @@ button,input{font:inherit; color:inherit}
 .status.off i{background:var(--field)}
 .seat{width:14px; font-size:13px; font-weight:600; color:var(--muted)}
 
+.loadpage{position:relative; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center}
+.loadpage .wrap{display:flex; flex-direction:column; align-items:center; gap:16px; max-width:280px}
+.loadpage .spin-lg{width:32px; height:32px; border:3px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite}
+.loadpage .msg{font-size:16px; font-weight:600; line-height:1.4}
+.loadpage .back{position:absolute; top:12px; left:8px; display:flex; align-items:center; gap:4px; height:44px; padding:0 10px; background:transparent; border:0; color:var(--muted); font-size:15px; font-weight:600; cursor:pointer}
+.loadpage .back svg{width:16px; height:16px; flex:none}
+@media (prefers-reduced-motion:reduce){.loadpage .spin-lg{animation-duration:3s}}
+
 .note{background:var(--yellow); color:var(--on-note); border-radius:8px; padding:16px 18px; transform:rotate(-1.2deg); display:flex; flex-direction:column; gap:6px; margin:6px 4px 2px}
 .note.soft{background:var(--yellow-soft)}
 .note .w{font-family:var(--display); font-weight:700; font-size:28px; line-height:1.1}
@@ -267,7 +275,8 @@ const SAMPLE_OPS = [
    ============================================================ */
 
 const fresh = () => ({
-  view:"home", role:"host", banner:null, theme:"auto",
+  view:"home", role:"host", banner:null, load:null, theme:"auto",
+  submit:{act:null, state:"idle", arg:null},
   home:{joining:false, name:"", code:"", error:null, rejoin:false},
   lobby:{n:5, order:null, removed:[], offline:[], copied:false},
   word:{set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]},
@@ -304,9 +313,27 @@ function head(round){
   return '<div class="row between"><span class="pill">Round '+round+' of '+ROUNDS+'</span><span class="code">KQFM</span></div><div class="segs" aria-hidden="true">'+segs+'</div>';
 }
 function banner(){
-  if (!S.banner || S.view==="home" || S.view==="removed") return "";
-  const msg = S.banner==="reconnecting" ? "Reconnecting..." : "Waking things up. This can take a few seconds.";
-  return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>'+msg+'</div>';
+  // Only a brief, already-has-content reconnect stays this lightweight; anything
+  // else (no content yet, or a reconnect that's gone on too long) is a loadingPage().
+  if (S.banner!=="reconnecting" || S.view==="home" || S.view==="removed") return "";
+  return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>Reconnecting...</div>';
+}
+
+const LOAD_COPY = {
+  room:{
+    working: code => code ? "Loading room "+esc(code)+"..." : "Loading room...",
+    failed: code => code ? "We couldn't load room "+esc(code)+"." : "We couldn't load this room."
+  },
+  waking:{working: () => "Waking things up. This can take a few seconds.", failed: () => "We couldn't connect."}
+};
+function loadingPage(){
+  const copy = LOAD_COPY[S.load.kind];
+  const back = S.load.failed ? '<button class="back" data-proto="view" data-arg="home">'+ICON.back+'Back to Home</button>' : '';
+  const body = S.load.failed
+    ? '<p class="err" role="alert">'+ICON.warn+copy.failed(S.load.code)+'</p>'+
+      '<button class="btn" data-act="retry-load">Try again</button>'
+    : '<span class="spin-lg" aria-hidden="true"></span><p class="msg">'+copy.working(S.load.code)+'</p><button class="btn proto-link" data-act="finish-load">Prototype only: finish loading</button>';
+  return '<section class="loadpage" role="'+(S.load.failed?'alert':'status')+'">'+back+'<div class="wrap">'+body+'</div></section>';
 }
 
 /* ============================================================
@@ -351,10 +378,15 @@ function viewLobby(){
   const rows = list.map((p,i) => {
     const tag = p.name===you ? (p.name==="Jo" ? "You, host" : "You") : (p.name==="Jo" ? "Host" : "");
     const off = S.lobby.offline.includes(p.name);
+    const kickSt = host ? subState("remove", p.name) : "idle";
+    const kick = p.name==="Jo" ? '<span style="width:44px"></span>'
+      : kickSt==="pending" ? '<span class="spin" style="width:20px;height:20px;color:var(--ink)" role="img" aria-label="Removing"></span>'
+      : (kickSt==="failed" ? '<span class="err" role="alert" style="font-size:12px;white-space:nowrap">'+ICON.warn+'Couldn\'t remove</span>' : '')+
+        '<button class="xbtn" data-act="remove" data-name="'+esc(p.name)+'" aria-label="Remove '+esc(p.name)+'">'+ICON.cross+'</button>';
     return '<div class="li">'+
       '<span class="seat">'+(i+1)+'</span>'+av(p)+'<span class="name">'+esc(p.name)+'</span>'+(tag?'<span class="tag">'+tag+'</span>':'')+
       '<span class="spacer"></span><span class="status'+(off?' off':'')+'"><i></i>'+(off?'Offline':'Online')+'</span>'+
-      (host ? (p.name==="Jo" ? '<span style="width:44px"></span>' : '<button class="xbtn" data-act="remove" data-name="'+esc(p.name)+'" aria-label="Remove '+esc(p.name)+'">'+ICON.cross+'</button>') : '<span style="width:8px"></span>')+
+      (host ? kick : '<span style="width:8px"></span>')+
     '</div>';
   }).join("");
   return '<section class="screen" style="padding:16px 24px 24px">'+
@@ -362,12 +394,13 @@ function viewLobby(){
     '<div class="hero"><span class="eyebrow">Room code</span><span class="big">KQFM</span><button class="copy" data-act="copy">'+ICON.copy+'<span>'+(S.lobby.copied?'Copied':'Copy code')+'</span></button><small>Everyone joins with this code</small></div>'+
     '<div style="display:flex;flex-direction:column;gap:10px">'+
       '<div class="row"><h2 style="font-size:20px">Players</h2><span class="sub" style="font-size:14px">'+list.length+' of 10</span><span class="spacer"></span>'+
-      (host ? '<button class="btn ghost sm" data-act="shuffle-seats">'+ICON.shuffle+'Shuffle order</button>' : '')+'</div>'+
+      (host ? submitStatus("shuffle-seats", ICON.shuffle+"Shuffle order", "btn ghost sm") : '')+'</div>'+
       '<div class="card list">'+rows+'</div>'+
+      (host && subState("remove")==="pending" ? '<button class="btn proto-link" data-act="remove-confirm">Prototype only: confirm it sent</button>' : '')+
       '<p class="hint" style="text-align:left">Books are passed down this list, and the last player passes to the first.'+(host?' Tap the cross to remove someone.':'')+'</p>'+
     '</div>'+
     '<div class="spacer"></div>'+
-    (host ? '<div style="display:flex;flex-direction:column;gap:10px;align-items:center"><button class="btn" data-act="start"'+(ok?'':' disabled')+'>Start game</button><p class="hint" style="font-size:14px">You need at least 3 players.</p></div>'
+    (host ? '<div style="display:flex;flex-direction:column;gap:10px;align-items:center">'+submitStatus("start","Start game","btn",!ok)+'<p class="hint" style="font-size:14px">You need at least 3 players.</p></div>'
           : '<div class="follow">Waiting for Jo to start the game.</div>')+
   '</section>';
 }
@@ -383,9 +416,9 @@ function viewWord(){
   return '<section class="screen">'+head(1)+
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">Pick a word, then draw it</h1><p class="sub">You\'ll draw it on the next screen, then your book gets passed on. Make it fun, or make it weird.</p></div>'+
     '<div style="display:flex;flex-direction:column;gap:10px">'+cards+'</div>'+
-    '<div><button class="btn ghost sm" data-act="word-shuffle">'+ICON.shuffle+'Shuffle words</button></div>'+
+    '<div>'+submitStatus("word-shuffle", ICON.shuffle+"Shuffle words", "btn ghost sm")+'</div>'+
     '<div class="field"><label class="label" for="own">Or type your own</label><input class="inp" id="own" data-bind="word.custom" maxlength="100" placeholder="A very sleepy octopus" value="'+esc(w.custom)+'" autocomplete="off"></div>'+
-    '<div class="spacer"></div><button class="btn" data-act="word-go"'+(canGo?'':' disabled')+'>Draw it</button>'+
+    '<div class="spacer"></div>'+submitStatus("word-go","Draw it","btn",!canGo)+
   '</section>';
 }
 
@@ -414,8 +447,27 @@ function viewDraw(){
       '<button class="iconbtn" id="undo" data-act="undo" aria-label="Undo"'+(d.ops.length?'':' disabled')+'>'+ICON.undo+'</button>'+
       '<button class="iconbtn" id="clear" data-act="clear" aria-label="Clear drawing"'+(d.ops.length?'':' disabled')+'>'+ICON.trash+'</button>'+
     '</div>'+
-    '<div class="spacer"></div><button class="btn" data-act="draw-done">Done</button>'+
+    '<div class="spacer"></div><div style="display:flex;flex-direction:column;gap:10px">'+submitStatus("draw-done","Done")+'</div>'+
   '</section>';
+}
+
+/* One action in flight at a time, as in the real app: every submitted message
+   gets an explicit server reply before the next one can go. `arg` carries the
+   extra context a reply needs to resolve (which player, say). */
+function subState(act,arg){
+  if (S.submit.act!==act) return "idle";
+  if (arg!==undefined && S.submit.arg!==arg) return "idle";
+  return S.submit.state;
+}
+function startSubmit(act,arg){ S.submit = {act, state:"pending", arg: arg===undefined?null:arg}; return render(); }
+function submitDone(){ S.submit = {act:null, state:"idle", arg:null}; }
+
+function submitStatus(act,label,cls,disabled){
+  cls = cls || "btn";
+  const st = subState(act);
+  if (st==="pending") return '<button class="'+cls+'" disabled><span class="spin" aria-hidden="true"></span>'+label+'</button><button class="btn proto-link" data-act="'+act+'-confirm">Prototype only: confirm it sent</button>';
+  if (st==="failed") return '<p class="err" role="alert">'+ICON.warn+'Couldn\'t send. Try again.</p><button class="'+cls+'" data-act="'+act+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+  return '<button class="'+cls+'" data-act="'+act+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 }
 
 function waitPlayers(){
@@ -442,13 +494,20 @@ function viewWaiting(){
     let end = "";
     if (st==="done") end = '<svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="Finished"><circle cx="13" cy="13" r="12" fill="#1F7A4D"/><path d="M8 13.5l3.6 3.6L18 10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     else if (st==="working") end = '<span class="spin" style="width:24px;height:24px;color:var(--ink)" role="img" aria-label="Still working"></span>';
-    else end = host ? '<button class="btn sm" style="background:transparent;color:var(--primary);border:1.5px solid var(--primary)" data-act="skip">Skip</button>' : '<span class="status off"><i></i>Offline</span>';
+    else if (host){
+      const skipSt = subState("skip", p.name);
+      end = skipSt==="pending" ? '<span class="spin" style="width:22px;height:22px;color:var(--ink)" role="img" aria-label="Skipping"></span>'
+        : (skipSt==="failed" ? '<span class="err" role="alert" style="font-size:12px;white-space:nowrap">'+ICON.warn+'Couldn\'t skip</span>' : '')+
+          '<button class="btn sm" style="background:transparent;color:var(--primary);border:1.5px solid var(--primary)" data-act="skip" data-name="'+esc(p.name)+'">Skip</button>';
+    }
+    else end = '<span class="status off"><i></i>Offline</span>';
     return '<div class="li" style="padding:8px 16px;min-height:64px">'+av(p)+'<div style="display:flex;flex-direction:column;gap:2px"><span class="name">'+esc(p.name)+'</span><span class="status" style="font-size:13px">'+esc(text)+'</span></div><span class="spacer"></span>'+end+'</div>';
   }).join("");
   return '<section class="screen">'+head(1)+
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">Nice one! Waiting for everyone</h1><p class="sub">The round ends when every page is in. No rush.</p></div>'+
     '<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;font-weight:600">'+done+' of 5 finished</span><div class="bar" aria-hidden="true"><i style="width:'+(done*20)+'%"></i></div></div>'+
     '<div class="card list">'+html+'</div>'+
+    (host && subState("skip")==="pending" ? '<button class="btn proto-link" data-act="skip-confirm">Prototype only: confirm it sent</button>' : '')+
     (host ? '<p class="hint" style="text-align:left">As host, you can skip anyone who has lost their connection. They get a blank page.</p>' : '')+
     '<div class="spacer"></div><button class="btn proto-link" data-proto="view" data-arg="guess">Prototype only: everyone is done, next round</button>'+
   '</section>';
@@ -463,7 +522,7 @@ function viewGuess(){
     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><h1 class="h1">What do you think this is?</h1><p class="sub">Write a short guess. Funny guesses are welcome.</p></div>'+
     shot+
     '<div class="field" style="margin-top:4px"><label class="label" for="guess">Your guess</label><input class="inp" id="guess" data-bind="guess.text" maxlength="100" placeholder="e.g. A duck on a surfboard" value="'+esc(S.guess.text)+'" autocomplete="off"></div>'+
-    '<div class="spacer"></div><button class="btn" data-act="guess-done"'+(t?'':' disabled')+'>Done</button>'+
+    '<div class="spacer"></div>'+submitStatus("guess-done","Done","btn",!t)+
   '</section>';
 }
 
@@ -492,9 +551,27 @@ function viewReveal(){
     '<div class="page">'+body+'</div>'+
     '<div class="row" style="justify-content:center"><span style="font-size:14px;font-weight:600">Page '+(i+1)+' of '+pages.length+'</span><span class="dots" aria-hidden="true">'+pages.map((_,k)=>'<i class="'+(k<=i?'on':'')+'"></i>').join("")+'</span></div>'+
     (host
-      ? '<div class="btnrow"><button class="btn ghost" data-act="rev-prev"'+(i===0?' disabled':'')+'>Back</button>'+(i<last?'<button class="btn" data-act="rev-next">Next page</button>':'<button class="btn solid" data-act="rev-book">'+bookLabel+'</button>')+'</div><p class="hint">You are the host, so everyone follows your pace. Tap and every phone changes together.</p>'
+      ? revButtons(i,last,bookLabel)+'<p class="hint">You are the host, so everyone follows your pace. Tap and every phone changes together.</p>'
       : '<div class="follow">Jo is turning the pages. This screen follows along.</div>')+
   '</section>';
+}
+
+function revButtons(i,last,bookLabel){
+  // Back and Next/Finish share one row and one in-flight action: only the
+  // clicked button shows a spinner, but both disable until it resolves.
+  const nextAct = i<last ? "rev-next" : "rev-book", nextLabel = i<last ? "Next page" : bookLabel, nextCls = i<last ? "btn" : "btn solid";
+  const pendingAct = S.submit.state==="pending" ? S.submit.act : null;
+  const failedAct = S.submit.state==="failed" ? S.submit.act : null;
+  const anyPending = pendingAct==="rev-prev" || pendingAct===nextAct;
+  const prevBtn = pendingAct==="rev-prev"
+    ? '<button class="btn ghost" disabled><span class="spin" aria-hidden="true"></span>Back</button>'
+    : '<button class="btn ghost" data-act="rev-prev"'+((i===0||anyPending)?' disabled':'')+'>Back</button>';
+  const nextBtn = pendingAct===nextAct
+    ? '<button class="'+nextCls+'" disabled><span class="spin" aria-hidden="true"></span>'+nextLabel+'</button>'
+    : '<button class="'+nextCls+'" data-act="'+nextAct+'"'+(anyPending?' disabled':'')+'>'+nextLabel+'</button>';
+  const err = failedAct==="rev-prev" || failedAct===nextAct ? '<p class="err" role="alert">'+ICON.warn+'Couldn\'t send. Try again.</p>' : '';
+  const confirm = anyPending ? '<button class="btn proto-link" data-act="'+pendingAct+'-confirm">Prototype only: confirm it sent</button>' : '';
+  return err+'<div class="btnrow">'+prevBtn+nextBtn+'</div>'+confirm;
 }
 
 function viewDone(){
@@ -605,12 +682,14 @@ function rail(){
     '<span class="grp"><span class="glab">Screen</span>'+screens.map(s=>b(s[1],v===s[0],"view",s[0])).join("")+'</span>'+
     '<span class="grp"><span class="glab">View as</span>'+b("Host",S.role==="host","role","host")+b("Player",S.role==="player","role","player")+'</span>'+
     '<span class="grp"><span class="glab">Home</span>'+b("Join open",v==="home"&&S.home.joining&&!S.home.error,"home","join")+b("Rejoin",v==="home"&&S.home.rejoin,"home","rejoin")+b("Rate limited",v==="home"&&S.home.error==="rate","home","rate")+b("Room not found",v==="home"&&S.home.error==="nocode","home","nocode")+b("Server full",v==="home"&&S.home.error==="full","home","full")+b("Something wrong",v==="home"&&S.home.error==="wrong","home","wrong")+'</span>'+
-    '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Offline player",v==="lobby"&&S.lobby.offline.length>0,"lobbyoffline","toggle")+b("Removed",v==="removed","view","removed")+'</span>'+
-    '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
-    '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Waking up",S.banner==="waking","banner","waking")+'</span>'+
+    '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Offline player",v==="lobby"&&S.lobby.offline.length>0,"lobbyoffline","toggle")+b("Removed",v==="removed","view","removed")+b("Starting",v==="lobby"&&subState("start")==="pending","submit","start:pending")+b("Couldn't start",v==="lobby"&&subState("start")==="failed","submit","start:failed")+b("Removing",v==="lobby"&&subState("remove")==="pending","submit","remove:pending:Dad")+b("Couldn't remove",v==="lobby"&&subState("remove")==="failed","submit","remove:failed:Dad")+'</span>'+
+    '<span class="grp"><span class="glab">Word</span>'+b("Picking",v==="word"&&subState("word-go")==="pending","submit","word-go:pending")+b("Couldn't pick",v==="word"&&subState("word-go")==="failed","submit","word-go:failed")+'</span>'+
+    '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+b("Sending",v==="draw"&&subState("draw-done")==="pending","submit","draw-done:pending")+b("Couldn't send",v==="draw"&&subState("draw-done")==="failed","submit","draw-done:failed")+'</span>'+
+    '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+b("Skipping",v==="waiting"&&subState("skip")==="pending","submit","skip:pending:Theo")+b("Couldn't skip",v==="waiting"&&subState("skip")==="failed","submit","skip:failed:Theo")+'</span>'+
+    '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+b("Sending",v==="guess"&&subState("guess-done")==="pending","submit","guess-done:pending")+b("Couldn't send",v==="guess"&&subState("guess-done")==="failed","submit","guess-done:failed")+'</span>'+
+    '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+b("Sending",v==="reveal"&&S.submit.state==="pending","submit","rev-next:pending")+b("Couldn't send",v==="reveal"&&S.submit.state==="failed","submit","rev-next:failed")+'</span>'+
+    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+'</span>'+
+    '<span class="grp"><span class="glab">Loading page</span>'+b("None",!S.load,"load","")+b("Room",!!S.load&&S.load.kind==="room"&&!S.load.failed,"load","room")+b("Waking up",!!S.load&&S.load.kind==="waking","load","waking")+b("Stuck",!!S.load&&S.load.failed,"load","stuck")+'</span>'+
     '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
     '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
 }
@@ -621,13 +700,13 @@ function rail(){
 
 function render(){
   const views = {home:viewHome, lobby:viewLobby, word:viewWord, draw:viewDraw, waiting:viewWaiting, guess:viewGuess, reveal:viewReveal, done:viewDone, removed:viewRemoved};
-  $("#app").innerHTML = banner() + (views[S.view]||viewHome)();
+  $("#app").innerHTML = S.load ? loadingPage() : banner() + (views[S.view]||viewHome)();
   $("#proto").innerHTML = rail();
   document.body.style.paddingBottom = ($("#proto").offsetHeight + 16) + "px";
   if (S.theme==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme);
   cv = null; if (S.view==="draw") mountCanvas();
 }
-function go(view){ S.view = view; render(); window.scrollTo(0,0); }
+function go(view){ S.load = null; S.view = view; render(); window.scrollTo(0,0); }
 function restoreFocus(sel,pos){
   const el = document.querySelector(sel); if (!el) return;
   el.focus(); try { el.setSelectionRange(pos,pos); } catch(_){}
@@ -661,10 +740,23 @@ document.addEventListener("click", ev => {
       S.lobby.offline = S.lobby.offline.length ? [] : [name];
       return go("lobby");
     }
+    if (k==="load"){
+      S.load = a==="" ? null
+        : a==="room" ? {kind:"room", code:"KQFM", failed:false}
+        : a==="waking" ? {kind:"waking", code:null, failed:false}
+        : {kind:"room", code:"KQFM", failed:true};
+      return render();
+    }
     if (k==="draw"){
       S.draw.round = a==="3" ? 3 : 1;
       S.draw.ops = a==="sample" ? SAMPLE_OPS.slice() : S.draw.ops;
+      submitDone();
       return go("draw");
+    }
+    if (k==="submit"){
+      const [act,state,arg] = a.split(":");
+      S.submit = {act, state, arg: arg||null};
+      return render();
     }
     if (k==="drawskip"){ S.draw.prevSkipped = !S.draw.prevSkipped; return go("draw"); }
     if (k==="guessskip"){ S.guess.prevSkipped = !S.guess.prevSkipped; return go("guess"); }
@@ -689,18 +781,35 @@ document.addEventListener("click", ev => {
     if (S.home.code.toUpperCase()==="ZZZZ"){ S.home.error="nocode"; return render(); }
     S.home.error=null; S.role="player"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false}; return go("lobby");
   }
-  if (act==="rejoin"){ S.role="player"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false}; return go("lobby"); }
+  if (act==="rejoin"){
+    S.role="player"; S.load={kind:"room", code:"KQFM", failed:false};
+    S.lobby = {n:5, order:null, removed:[], offline:[], copied:false};
+    return go("lobby");
+  }
   if (act==="copy"){ S.lobby.copied=true; render(); try{ navigator.clipboard && navigator.clipboard.writeText("KQFM").catch(()=>{}); }catch(_){} return; }
-  if (act==="shuffle-seats"){
+  if (act==="shuffle-seats"){ return startSubmit("shuffle-seats"); }
+  if (act==="shuffle-seats-confirm"){
+    submitDone();
     const a = lobbyList().map(p=>p.name);
     for (let k=a.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; }
     S.lobby.order=a; return render();
   }
-  if (act==="remove"){ S.lobby.removed.push(t.dataset.name); return render(); }
-  if (act==="start"){ S.word = {set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]}; return go("word"); }
+  if (act==="remove"){ return startSubmit("remove", t.dataset.name); }
+  if (act==="remove-confirm"){ const name=S.submit.arg; submitDone(); S.lobby.removed.push(name); return render(); }
+  if (act==="start"){ return startSubmit("start"); }
+  if (act==="start-confirm"){
+    submitDone();
+    S.word = {set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]}; return go("word");
+  }
   if (act==="word-pick"){ S.word.mode="card"; S.word.sel=Number(t.dataset.i); return render(); }
-  if (act==="word-shuffle"){ S.word.set=(S.word.set+1)%WORD_SETS.length; S.word.sel=0; S.word.mode="card"; return render(); }
-  if (act==="word-go"){
+  if (act==="word-shuffle"){ return startSubmit("word-shuffle"); }
+  if (act==="word-shuffle-confirm"){
+    submitDone();
+    S.word.set=(S.word.set+1)%WORD_SETS.length; S.word.sel=0; S.word.mode="card"; return render();
+  }
+  if (act==="word-go"){ return startSubmit("word-go"); }
+  if (act==="word-go-confirm"){
+    submitDone();
     S.word.chosen = S.word.mode==="card" ? WORD_SETS[S.word.set][S.word.sel] : S.word.custom.trim();
     S.draw.round=1; S.draw.ops=[]; return go("draw");
   }
@@ -708,16 +817,25 @@ document.addEventListener("click", ev => {
   if (act==="tool-fill"){ S.draw.fill=!S.draw.fill; return render(); }
   if (act==="undo"){ S.draw.ops.pop(); paintAll(); return syncTools(); }
   if (act==="clear"){ S.draw.ops=[]; paintAll(); return syncTools(); }
-  if (act==="draw-done"){
+  if (act==="draw-done"){ return startSubmit("draw-done"); }
+  if (act==="draw-done-confirm"){
+    submitDone();
     S.mine = (S.draw.round===1 && S.draw.ops.length && cv) ? cv.toDataURL("image/png") : S.mine;
     S.wait.mode="offline"; return go("waiting");
   }
-  if (act==="skip"){ S.wait.mode="skipped"; return render(); }
-  if (act==="guess-done"){ S.rev.i=0; return go("reveal"); }
-  if (act==="rev-prev"){ S.rev.i=Math.max(0,S.rev.i-1); return render(); }
-  if (act==="rev-next"){ S.rev.i=Math.min(5,S.rev.i+1); return render(); }
-  if (act==="rev-book"){ return go("done"); }
+  if (act==="skip"){ return startSubmit("skip", t.dataset.name); }
+  if (act==="skip-confirm"){ submitDone(); S.wait.mode="skipped"; return render(); }
+  if (act==="guess-done"){ return startSubmit("guess-done"); }
+  if (act==="guess-done-confirm"){ submitDone(); S.rev.i=0; return go("reveal"); }
+  if (act==="rev-prev"){ return startSubmit("rev-prev"); }
+  if (act==="rev-prev-confirm"){ submitDone(); S.rev.i=Math.max(0,S.rev.i-1); return render(); }
+  if (act==="rev-next"){ return startSubmit("rev-next"); }
+  if (act==="rev-next-confirm"){ submitDone(); S.rev.i=Math.min(5,S.rev.i+1); return render(); }
+  if (act==="rev-book"){ return startSubmit("rev-book"); }
+  if (act==="rev-book-confirm"){ submitDone(); return go("done"); }
   if (act==="again"){ const theme=S.theme; S=fresh(); S.theme=theme; return go("home"); }
+  if (act==="retry-load"){ S.load = Object.assign({}, S.load, {failed:false}); return render(); }
+  if (act==="finish-load"){ S.load = null; return render(); }
 });
 
 document.addEventListener("input", ev => {
