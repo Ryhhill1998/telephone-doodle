@@ -117,7 +117,6 @@ button,input{font:inherit; color:inherit}
 .loadpage .wrap{display:flex; flex-direction:column; align-items:center; gap:16px; max-width:280px}
 .loadpage .spin-lg{width:32px; height:32px; border:3px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite}
 .loadpage .msg{font-size:16px; font-weight:600; line-height:1.4}
-.loadpage .fail-icon{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.loadpage .spin-lg{animation-duration:3s}}
 
 .note{background:var(--yellow); color:var(--on-note); border-radius:8px; padding:16px 18px; transform:rotate(-1.2deg); display:flex; flex-direction:column; gap:6px; margin:6px 4px 2px}
@@ -318,19 +317,19 @@ function banner(){
 }
 
 const LOAD_COPY = {
-  room:{working:"Loading room...", failed:"We couldn't load this room."},
-  game:{working:"Loading game...", failed:"We couldn't load the game."},
-  waking:{working:"Waking things up. This can take a few seconds.", failed:"We couldn't connect."}
+  room:{
+    working: code => code ? "Loading room "+esc(code)+"..." : "Loading room...",
+    failed: code => code ? "We couldn't load room "+esc(code)+"." : "We couldn't load this room."
+  },
+  game:{working: () => "Loading game...", failed: () => "We couldn't load the game."},
+  waking:{working: () => "Waking things up. This can take a few seconds.", failed: () => "We couldn't connect."}
 };
 function loadingPage(){
   const copy = LOAD_COPY[S.load.kind];
   const body = S.load.failed
-    ? '<span class="fail-icon">'+ICON.warn+'</span><p class="msg">'+copy.failed+'</p><button class="btn" data-act="retry-load">Try again</button>'
-    : '<span class="spin-lg" aria-hidden="true"></span><p class="msg">'+copy.working+'</p><button class="btn proto-link" data-act="finish-load">Prototype only: finish loading</button>';
-  return '<section class="loadpage" role="'+(S.load.failed?'alert':'status')+'">'+
-    (S.load.code ? '<span class="pill">Room '+esc(S.load.code)+'</span>' : '')+
-    '<div class="wrap">'+body+'</div>'+
-  '</section>';
+    ? '<span class="row" style="gap:8px;justify-content:center;align-items:flex-start"><span class="fail-icon" aria-hidden="true">'+ICON.warn+'</span><p class="msg" style="margin:0">'+copy.failed(S.load.code)+'</p></span><button class="btn" data-act="retry-load">Try again</button>'
+    : '<span class="spin-lg" aria-hidden="true"></span><p class="msg">'+copy.working(S.load.code)+'</p><button class="btn proto-link" data-act="finish-load">Prototype only: finish loading</button>';
+  return '<section class="loadpage" role="'+(S.load.failed?'alert':'status')+'"><div class="wrap">'+body+'</div></section>';
 }
 
 /* ============================================================
