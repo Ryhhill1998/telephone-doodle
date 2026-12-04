@@ -30,6 +30,7 @@ interface UseGameSocket {
   state: GameState | null
   connection: ConnectionStatus
   send: (message: OutgoingMessage) => void
+  retry: () => void
 }
 
 /**
@@ -164,7 +165,7 @@ const useGameSocket = (code: string): UseGameSocket => {
     }
   }, [])
 
-  return { state, connection: hasSession ? connection : 'closed', send }
+  return { state, connection: hasSession ? connection : 'closed', send, retry: reconnectNow }
 }
 
 export { useGameSocket }

@@ -157,6 +157,18 @@ describe('useGameSocket', () => {
     expect(instances).toHaveLength(2)
   })
 
+  it('retry() reconnects immediately, skipping the backoff delay', () => {
+    saveSession({ code: 'ABCD', token: 'tok-1' })
+    const { result } = renderHook(() => useGameSocket('ABCD'))
+    act(() => instances[0].open())
+    act(() => instances[0].drop(1000))
+    expect(instances).toHaveLength(1)
+
+    act(() => result.current.retry())
+
+    expect(instances).toHaveLength(2)
+  })
+
   it('send() writes JSON once the socket is open, and does nothing before that', () => {
     saveSession({ code: 'ABCD', token: 'tok-1' })
     const { result } = renderHook(() => useGameSocket('ABCD'))
