@@ -88,6 +88,10 @@ async def room_socket(
         await websocket.close(code=CLOSE_TOO_MANY_CONNECTIONS)
         return
 
+    # Accepted first: a close code sent before the handshake completes never
+    # reaches the browser as that code, only as a generic failure.
+    await websocket.accept()
+
     try:
         room, player = await rooms.authenticate(code.upper(), token)
     except RoomNotFound:
@@ -97,7 +101,6 @@ async def room_socket(
         await websocket.close(code=CLOSE_INVALID_TOKEN)
         return
 
-    await websocket.accept()
     rate_limits.ws_connections_per_ip.increment(ip)
     try:
         await rooms.connect(room, player, websocket)

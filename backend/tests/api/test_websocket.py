@@ -237,6 +237,30 @@ def test_oversize_payload_is_rejected() -> None:
             assert error["type"] == "error"
 
 
+def test_unknown_room_code_is_rejected() -> None:
+    with (
+        TestClient(app) as client,
+        client.websocket_connect("/ws/ZZZZ?token=whatever") as websocket,
+        pytest.raises(WebSocketDisconnect) as exc_info,
+    ):
+        websocket.receive_json()
+
+    assert exc_info.value.code == 4404
+
+
+def test_invalid_token_is_rejected() -> None:
+    with TestClient(app) as client:
+        code, _tokens = _setup_three_players(client)
+
+        with (
+            client.websocket_connect(f"/ws/{code}?token=not-a-real-token") as websocket,
+            pytest.raises(WebSocketDisconnect) as exc_info,
+        ):
+            websocket.receive_json()
+
+    assert exc_info.value.code == 4401
+
+
 def test_disallowed_origin_is_rejected() -> None:
     """`get_settings` is `lru_cache`d, so `monkeypatch.setenv` after the first
     call is a no-op; FastAPI's documented fix is overriding the dependency
