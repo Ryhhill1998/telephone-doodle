@@ -238,10 +238,6 @@ def test_oversize_payload_is_rejected() -> None:
 
 
 def test_unknown_room_code_is_rejected() -> None:
-    """Closed after `accept()`, not before: a close code sent before the
-    handshake completes never reaches a real browser as that code (see
-    `api/ws.py`'s comment on this), so the client can tell "this room is
-    gone" from "try reconnecting" only if this one arrives post-accept."""
     with (
         TestClient(app) as client,
         client.websocket_connect("/ws/ZZZZ?token=whatever") as websocket,
