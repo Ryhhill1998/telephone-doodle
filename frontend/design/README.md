@@ -35,12 +35,13 @@ Everything is in `prototype.html`, top to bottom:
 | Screen | The eight screens: Home, Lobby, Word, Draw, Waiting, Guess, Reveal, Finished |
 | View as | Host or Player. Changes the Lobby (shuffle, remove, Start), Waiting (Skip) and Reveal (Back and Next buttons vs "follows along") |
 | Home | Join open, Rejoin, Rate limited, Room not found, Server full, Something wrong |
-| Lobby | 5, 3 or 2 players (Start is disabled under 3), an offline player, a rejoining shell (known room code, skeleton player rows, Connecting banner), the "You were removed" screen |
+| Lobby | 5, 3 or 2 players (Start is disabled under 3), an offline player, the "You were removed" screen |
 | Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing, the previous page left blank (skipped) |
 | Waiting | A disconnected player the host can skip, after skipping, everyone done |
 | Guess | The previous page left blank (skipped) |
 | Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page |
-| Banner | None, Connecting, "Waking things up", Reconnecting, Stuck (with a Try again button) — shown on every in-game screen |
+| Banner | None, Reconnecting — a brief, lightweight reconnect while a screen already has content. Shown on every in-game screen, never blocks interaction with it |
+| Loading page | None, Room, "Waking up", Game, Stuck (with a Try again button) — a full-page, non-interactive state for anything with no content yet to show: app/room/game loading, or a reconnect that's gone on too long |
 | Theme | Auto, Light, Dark |
 
 The prototype is also clickable end to end: create a room, shuffle and remove players, start, pick or type a word, draw (brush, fill, eraser, custom colour, brush-size slider, undo, clear), and click through to the reveal and the finished screen. Your own drawing shows up as page 2 in the reveal.
@@ -101,5 +102,4 @@ A PR that does not change `prototype.html` publishes nothing.
 Add these here when they are designed, then remove them from this list:
 
 - A bespoke in-app colour picker (only if the native one proves a problem; it would be a design change)
-- Error and empty states for a lost connection during the reveal
 - Any new feature requested from playtesting feedback (scoring, voting, highlights, a history page, etc.) — design it here before it's built

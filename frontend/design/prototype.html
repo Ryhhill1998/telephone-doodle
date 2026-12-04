@@ -112,11 +112,13 @@ button,input{font:inherit; color:inherit}
 .status i{width:8px; height:8px; border-radius:50%; background:var(--ok)}
 .status.off i{background:var(--field)}
 .seat{width:14px; font-size:13px; font-weight:600; color:var(--muted)}
-.li.skel .bar{background:var(--line); border-radius:7px; animation:pulse 1.4s ease-in-out infinite}
-.li.skel .bar.av{flex:none; width:36px; height:36px; border-radius:50%}
-.li.skel .bar.name{height:14px; width:96px}
-@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.li.skel .bar{animation:none}}
+
+.loadpage{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:24px; text-align:center}
+.loadpage .wrap{display:flex; flex-direction:column; align-items:center; gap:16px; max-width:280px}
+.loadpage .spin-lg{width:32px; height:32px; border:3px solid var(--line); border-top-color:var(--ink); border-radius:50%; animation:spin .8s linear infinite}
+.loadpage .msg{font-size:16px; font-weight:600; line-height:1.4}
+.loadpage .fail-icon{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.loadpage .spin-lg{animation-duration:3s}}
 
 .note{background:var(--yellow); color:var(--on-note); border-radius:8px; padding:16px 18px; transform:rotate(-1.2deg); display:flex; flex-direction:column; gap:6px; margin:6px 4px 2px}
 .note.soft{background:var(--yellow-soft)}
@@ -124,9 +126,6 @@ button,input{font:inherit; color:inherit}
 .note .s{font-size:14px; line-height:1.4}
 
 .banner{position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:10px 24px; background:var(--solid); color:var(--on-solid); font-size:14px; font-weight:600}
-.banner.stuck{justify-content:space-between; flex-wrap:wrap; row-gap:8px}
-.banner .retry{flex:none; height:32px; padding:0 14px; border-radius:10px; border:1.5px solid var(--on-solid); background:transparent; color:var(--on-solid); font-size:13px; font-weight:600; cursor:pointer}
-.banner .retry:hover{filter:brightness(1.15)}
 .spin{width:16px; height:16px; border:2.5px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .8s linear infinite; flex:none; opacity:.9}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
@@ -275,9 +274,9 @@ const SAMPLE_OPS = [
    ============================================================ */
 
 const fresh = () => ({
-  view:"home", role:"host", banner:null, theme:"auto",
+  view:"home", role:"host", banner:null, load:null, theme:"auto",
   home:{joining:false, name:"", code:"", error:null, rejoin:false},
-  lobby:{n:5, order:null, removed:[], offline:[], copied:false, rejoining:false},
+  lobby:{n:5, order:null, removed:[], offline:[], copied:false},
   word:{set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]},
   draw:{round:1, color:0, custom:"#C8381F", customPicked:false, size:10, fill:false, ops:[], prevSkipped:false},
   wait:{mode:"offline"},
@@ -312,15 +311,26 @@ function head(round){
   return '<div class="row between"><span class="pill">Round '+round+' of '+ROUNDS+'</span><span class="code">KQFM</span></div><div class="segs" aria-hidden="true">'+segs+'</div>';
 }
 function banner(){
-  // Real build: escalate loading/reconnecting to "stuck" after ~20s with no response.
-  if (!S.banner || S.view==="home" || S.view==="removed") return "";
-  if (S.banner==="stuck"){
-    return '<div class="banner stuck" role="status"><span class="row" style="gap:10px"><span class="spin" aria-hidden="true"></span>Something went wrong.</span><button class="retry" data-act="retry-connection">Try again</button></div>';
-  }
-  const msg = S.banner==="reconnecting" ? "Reconnecting..."
-            : S.banner==="waking" ? "Waking things up. This can take a few seconds."
-            : "Connecting...";
-  return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>'+msg+'</div>';
+  // Only a brief, already-has-content reconnect stays this lightweight; anything
+  // else (no content yet, or a reconnect that's gone on too long) is a loadingPage().
+  if (S.banner!=="reconnecting" || S.view==="home" || S.view==="removed") return "";
+  return '<div class="banner" role="status"><span class="spin" aria-hidden="true"></span>Reconnecting...</div>';
+}
+
+const LOAD_COPY = {
+  room:{working:"Loading room...", failed:"We couldn't load this room."},
+  game:{working:"Loading game...", failed:"We couldn't load the game."},
+  waking:{working:"Waking things up. This can take a few seconds.", failed:"We couldn't connect."}
+};
+function loadingPage(){
+  const copy = LOAD_COPY[S.load.kind];
+  const body = S.load.failed
+    ? '<span class="fail-icon">'+ICON.warn+'</span><p class="msg">'+copy.failed+'</p><button class="btn" data-act="retry-load">Try again</button>'
+    : '<span class="spin-lg" aria-hidden="true"></span><p class="msg">'+copy.working+'</p><button class="btn proto-link" data-act="finish-load">Prototype only: finish loading</button>';
+  return '<section class="loadpage" role="'+(S.load.failed?'alert':'status')+'">'+
+    (S.load.code ? '<span class="pill">Room '+esc(S.load.code)+'</span>' : '')+
+    '<div class="wrap">'+body+'</div>'+
+  '</section>';
 }
 
 /* ============================================================
@@ -360,16 +370,6 @@ function lobbyList(){
   return order.map(n => PEOPLE.find(p=>p.name===n));
 }
 function viewLobby(){
-  if (S.lobby.rejoining){
-    const skel = Array.from({length:3}).map(()=>'<div class="li skel"><span class="bar av"></span><span class="bar name"></span></div>').join("");
-    return '<section class="screen" style="padding:16px 24px 24px">'+
-      '<div class="row between"><button class="xbtn" style="margin-left:-12px;width:44px" data-proto="view" data-arg="home" aria-label="Back to home">'+ICON.back+'</button><span style="font-size:17px;font-weight:600">Lobby</span><span style="width:44px"></span></div>'+
-      '<div class="hero"><span class="eyebrow">Room code</span><span class="big">KQFM</span><small>Everyone joins with this code</small></div>'+
-      '<div style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:20px">Players</h2><div class="card list">'+skel+'</div></div>'+
-      '<div class="spacer"></div>'+
-      '<button class="btn proto-link" data-act="finish-rejoin">Prototype only: finish loading</button>'+
-    '</section>';
-  }
   const host = S.role==="host", list = lobbyList(), ok = list.length >= 3;
   const you = host ? "Jo" : "Mia";
   const rows = list.map((p,i) => {
@@ -629,12 +629,13 @@ function rail(){
     '<span class="grp"><span class="glab">Screen</span>'+screens.map(s=>b(s[1],v===s[0],"view",s[0])).join("")+'</span>'+
     '<span class="grp"><span class="glab">View as</span>'+b("Host",S.role==="host","role","host")+b("Player",S.role==="player","role","player")+'</span>'+
     '<span class="grp"><span class="glab">Home</span>'+b("Join open",v==="home"&&S.home.joining&&!S.home.error,"home","join")+b("Rejoin",v==="home"&&S.home.rejoin,"home","rejoin")+b("Rate limited",v==="home"&&S.home.error==="rate","home","rate")+b("Room not found",v==="home"&&S.home.error==="nocode","home","nocode")+b("Server full",v==="home"&&S.home.error==="full","home","full")+b("Something wrong",v==="home"&&S.home.error==="wrong","home","wrong")+'</span>'+
-    '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Offline player",v==="lobby"&&S.lobby.offline.length>0,"lobbyoffline","toggle")+b("Rejoining (shell)",v==="lobby"&&S.lobby.rejoining,"lobbyrejoin","toggle")+b("Removed",v==="removed","view","removed")+'</span>'+
+    '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Offline player",v==="lobby"&&S.lobby.offline.length>0,"lobbyoffline","toggle")+b("Removed",v==="removed","view","removed")+'</span>'+
     '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
     '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
-    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Connecting",S.banner==="loading","banner","loading")+b("Waking up",S.banner==="waking","banner","waking")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+b("Stuck",S.banner==="stuck","banner","stuck")+'</span>'+
+    '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+'</span>'+
+    '<span class="grp"><span class="glab">Loading page</span>'+b("None",!S.load,"load","")+b("Room",!!S.load&&S.load.kind==="room"&&!S.load.failed,"load","room")+b("Waking up",!!S.load&&S.load.kind==="waking","load","waking")+b("Game",!!S.load&&S.load.kind==="game","load","game")+b("Stuck",!!S.load&&S.load.failed,"load","stuck")+'</span>'+
     '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
     '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
 }
@@ -645,7 +646,7 @@ function rail(){
 
 function render(){
   const views = {home:viewHome, lobby:viewLobby, word:viewWord, draw:viewDraw, waiting:viewWaiting, guess:viewGuess, reveal:viewReveal, done:viewDone, removed:viewRemoved};
-  $("#app").innerHTML = banner() + (views[S.view]||viewHome)();
+  $("#app").innerHTML = S.load ? loadingPage() : banner() + (views[S.view]||viewHome)();
   $("#proto").innerHTML = rail();
   document.body.style.paddingBottom = ($("#proto").offsetHeight + 16) + "px";
   if (S.theme==="auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", S.theme);
@@ -679,16 +680,19 @@ document.addEventListener("click", ev => {
       if (a==="wrong"){ S.home.error="wrong"; S.home.name = S.home.name||"Jo"; }
       return go("home");
     }
-    if (k==="lobby"){ S.lobby = {n:Number(a), order:null, removed:[], offline:[], copied:false, rejoining:false}; return go("lobby"); }
+    if (k==="lobby"){ S.lobby = {n:Number(a), order:null, removed:[], offline:[], copied:false}; return go("lobby"); }
     if (k==="lobbyoffline"){
       const name = PEOPLE[Math.min(S.lobby.n,PEOPLE.length)-1].name;
       S.lobby.offline = S.lobby.offline.length ? [] : [name];
       return go("lobby");
     }
-    if (k==="lobbyrejoin"){
-      S.lobby.rejoining = !S.lobby.rejoining;
-      S.banner = S.lobby.rejoining ? "loading" : null;
-      return go("lobby");
+    if (k==="load"){
+      S.load = a==="" ? null
+        : a==="room" ? {kind:"room", code:"KQFM", failed:false}
+        : a==="waking" ? {kind:"waking", code:null, failed:false}
+        : a==="game" ? {kind:"game", code:null, failed:false}
+        : {kind:"room", code:"KQFM", failed:true};
+      return render();
     }
     if (k==="draw"){
       S.draw.round = a==="3" ? 3 : 1;
@@ -710,20 +714,19 @@ document.addEventListener("click", ev => {
   if (act==="toggle-join"){ S.home.joining=!S.home.joining; S.home.error=null; return render(); }
   if (act==="create"){
     if (!S.home.name.trim()){ S.home.error="name"; render(); return restoreFocus("#name",0); }
-    S.home.error=null; S.role="host"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false, rejoining:false}; return go("lobby");
+    S.home.error=null; S.role="host"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false}; return go("lobby");
   }
   if (act==="join"){
     if (!S.home.name.trim()){ S.home.error="name"; render(); return restoreFocus("#name",0); }
     if (S.home.code.trim().length<4){ S.home.error="code"; render(); return restoreFocus("#code",S.home.code.length); }
     if (S.home.code.toUpperCase()==="ZZZZ"){ S.home.error="nocode"; return render(); }
-    S.home.error=null; S.role="player"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false, rejoining:false}; return go("lobby");
+    S.home.error=null; S.role="player"; S.lobby = {n:5, order:null, removed:[], offline:[], copied:false}; return go("lobby");
   }
   if (act==="rejoin"){
-    S.role="player"; S.banner="loading";
-    S.lobby = {n:5, order:null, removed:[], offline:[], copied:false, rejoining:true};
+    S.role="player"; S.load={kind:"room", code:"KQFM", failed:false};
+    S.lobby = {n:5, order:null, removed:[], offline:[], copied:false};
     return go("lobby");
   }
-  if (act==="finish-rejoin"){ S.banner=null; S.lobby.rejoining=false; return render(); }
   if (act==="copy"){ S.lobby.copied=true; render(); try{ navigator.clipboard && navigator.clipboard.writeText("KQFM").catch(()=>{}); }catch(_){} return; }
   if (act==="shuffle-seats"){
     const a = lobbyList().map(p=>p.name);
@@ -752,7 +755,8 @@ document.addEventListener("click", ev => {
   if (act==="rev-next"){ S.rev.i=Math.min(5,S.rev.i+1); return render(); }
   if (act==="rev-book"){ return go("done"); }
   if (act==="again"){ const theme=S.theme; S=fresh(); S.theme=theme; return go("home"); }
-  if (act==="retry-connection"){ S.banner="loading"; return render(); }
+  if (act==="retry-load"){ S.load = Object.assign({}, S.load, {failed:false}); return render(); }
+  if (act==="finish-load"){ S.load = null; return render(); }
 });
 
 document.addEventListener("input", ev => {
