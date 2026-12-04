@@ -36,7 +36,7 @@ Everything is in `prototype.html`, top to bottom:
 | View as | Host or Player. Changes the Lobby (shuffle, remove, Start), Waiting (Skip) and Reveal (Back and Next buttons vs "follows along") |
 | Home | Join open, Rejoin, Rate limited, Room not found, Server full, Something wrong |
 | Lobby | 5, 3 or 2 players (Start is disabled under 3), an offline player, the "You were removed" screen |
-| Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing, the previous page left blank (skipped) |
+| Draw | Round 1 (draw your own word), Round 3 (draw a previous guess), a pre-filled sample drawing, the previous page left blank (skipped), Done sending or Done couldn't send |
 | Waiting | A disconnected player the host can skip, after skipping, everyone done |
 | Guess | The previous page left blank (skipped) |
 | Reveal | The word card, a drawing page, the last page of a book (Next book vs Finish game on the last book), a skipped page |

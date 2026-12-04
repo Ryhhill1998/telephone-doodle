@@ -277,7 +277,7 @@ const fresh = () => ({
   home:{joining:false, name:"", code:"", error:null, rejoin:false},
   lobby:{n:5, order:null, removed:[], offline:[], copied:false},
   word:{set:0, sel:0, mode:"card", custom:"", chosen:WORD_SETS[0][0]},
-  draw:{round:1, color:0, custom:"#C8381F", customPicked:false, size:10, fill:false, ops:[], prevSkipped:false},
+  draw:{round:1, color:0, custom:"#C8381F", customPicked:false, size:10, fill:false, ops:[], prevSkipped:false, submit:"idle"},
   wait:{mode:"offline"},
   guess:{text:"", prevSkipped:false},
   rev:{i:0, book:0, skipped:false},
@@ -436,8 +436,14 @@ function viewDraw(){
       '<button class="iconbtn" id="undo" data-act="undo" aria-label="Undo"'+(d.ops.length?'':' disabled')+'>'+ICON.undo+'</button>'+
       '<button class="iconbtn" id="clear" data-act="clear" aria-label="Clear drawing"'+(d.ops.length?'':' disabled')+'>'+ICON.trash+'</button>'+
     '</div>'+
-    '<div class="spacer"></div><button class="btn" data-act="draw-done">Done</button>'+
+    '<div class="spacer"></div><div style="display:flex;flex-direction:column;gap:10px">'+submitStatus(d.submit,"draw-done")+'</div>'+
   '</section>';
+}
+
+function submitStatus(state,act){
+  if (state==="pending") return '<button class="btn" disabled><span class="spin" aria-hidden="true"></span>Done</button><button class="btn proto-link" data-act="'+act+'-confirm">Prototype only: confirm it sent</button>';
+  if (state==="failed") return '<p class="err" role="alert">'+ICON.warn+'Couldn\'t send. Try again.</p><button class="btn" data-act="'+act+'">Done</button>';
+  return '<button class="btn" data-act="'+act+'">Done</button>';
 }
 
 function waitPlayers(){
@@ -628,7 +634,7 @@ function rail(){
     '<span class="grp"><span class="glab">View as</span>'+b("Host",S.role==="host","role","host")+b("Player",S.role==="player","role","player")+'</span>'+
     '<span class="grp"><span class="glab">Home</span>'+b("Join open",v==="home"&&S.home.joining&&!S.home.error,"home","join")+b("Rejoin",v==="home"&&S.home.rejoin,"home","rejoin")+b("Rate limited",v==="home"&&S.home.error==="rate","home","rate")+b("Room not found",v==="home"&&S.home.error==="nocode","home","nocode")+b("Server full",v==="home"&&S.home.error==="full","home","full")+b("Something wrong",v==="home"&&S.home.error==="wrong","home","wrong")+'</span>'+
     '<span class="grp"><span class="glab">Lobby</span>'+b("5 players",v==="lobby"&&S.lobby.n===5,"lobby","5")+b("3 players",v==="lobby"&&S.lobby.n===3,"lobby","3")+b("2 players",v==="lobby"&&S.lobby.n===2,"lobby","2")+b("Offline player",v==="lobby"&&S.lobby.offline.length>0,"lobbyoffline","toggle")+b("Removed",v==="removed","view","removed")+'</span>'+
-    '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+'</span>'+
+    '<span class="grp"><span class="glab">Draw</span>'+b("Round 1",v==="draw"&&S.draw.round===1,"draw","1")+b("Round 3",v==="draw"&&S.draw.round===3,"draw","3")+b("Sample drawing",false,"draw","sample")+b("Previous skipped",v==="draw"&&S.draw.prevSkipped,"drawskip","toggle")+b("Sending",v==="draw"&&S.draw.submit==="pending","drawsubmit","pending")+b("Couldn't send",v==="draw"&&S.draw.submit==="failed","drawsubmit","failed")+'</span>'+
     '<span class="grp"><span class="glab">Waiting</span>'+b("Skip needed",v==="waiting"&&S.wait.mode==="offline","wait","offline")+b("Skipped",v==="waiting"&&S.wait.mode==="skipped","wait","skipped")+b("All done",v==="waiting"&&S.wait.mode==="alldone","wait","alldone")+'</span>'+
     '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
@@ -694,8 +700,10 @@ document.addEventListener("click", ev => {
     if (k==="draw"){
       S.draw.round = a==="3" ? 3 : 1;
       S.draw.ops = a==="sample" ? SAMPLE_OPS.slice() : S.draw.ops;
+      S.draw.submit = "idle";
       return go("draw");
     }
+    if (k==="drawsubmit"){ S.draw.submit = a; return go("draw"); }
     if (k==="drawskip"){ S.draw.prevSkipped = !S.draw.prevSkipped; return go("draw"); }
     if (k==="guessskip"){ S.guess.prevSkipped = !S.guess.prevSkipped; return go("guess"); }
     if (k==="wait"){ S.wait.mode=a; return go("waiting"); }
@@ -736,15 +744,16 @@ document.addEventListener("click", ev => {
   if (act==="word-shuffle"){ S.word.set=(S.word.set+1)%WORD_SETS.length; S.word.sel=0; S.word.mode="card"; return render(); }
   if (act==="word-go"){
     S.word.chosen = S.word.mode==="card" ? WORD_SETS[S.word.set][S.word.sel] : S.word.custom.trim();
-    S.draw.round=1; S.draw.ops=[]; return go("draw");
+    S.draw.round=1; S.draw.ops=[]; S.draw.submit="idle"; return go("draw");
   }
   if (act==="color"){ S.draw.color=Number(t.dataset.i); return render(); }
   if (act==="tool-fill"){ S.draw.fill=!S.draw.fill; return render(); }
   if (act==="undo"){ S.draw.ops.pop(); paintAll(); return syncTools(); }
   if (act==="clear"){ S.draw.ops=[]; paintAll(); return syncTools(); }
-  if (act==="draw-done"){
+  if (act==="draw-done"){ S.draw.submit="pending"; return render(); }
+  if (act==="draw-done-confirm"){
     S.mine = (S.draw.round===1 && S.draw.ops.length && cv) ? cv.toDataURL("image/png") : S.mine;
-    S.wait.mode="offline"; return go("waiting");
+    S.draw.submit="idle"; S.wait.mode="offline"; return go("waiting");
   }
   if (act==="skip"){ S.wait.mode="skipped"; return render(); }
   if (act==="guess-done"){ S.rev.i=0; return go("reveal"); }
