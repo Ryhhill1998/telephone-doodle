@@ -88,6 +88,15 @@ async def room_socket(
         await websocket.close(code=CLOSE_TOO_MANY_CONNECTIONS)
         return
 
+    # Accepted before authenticating, even though a bad code or token still
+    # ends the connection: a WebSocket close code only reaches the browser
+    # over a completed handshake, so closing pre-accept (as the checks above
+    # do) can only ever surface to the client as a generic failed connection,
+    # never as CLOSE_ROOM_NOT_FOUND/CLOSE_INVALID_TOKEN specifically -- and
+    # the client's own reconnect logic needs that distinction to stop
+    # retrying a room that is never coming back.
+    await websocket.accept()
+
     try:
         room, player = await rooms.authenticate(code.upper(), token)
     except RoomNotFound:
@@ -97,7 +106,6 @@ async def room_socket(
         await websocket.close(code=CLOSE_INVALID_TOKEN)
         return
 
-    await websocket.accept()
     rate_limits.ws_connections_per_ip.increment(ip)
     try:
         await rooms.connect(room, player, websocket)
