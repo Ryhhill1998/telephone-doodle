@@ -321,7 +321,6 @@ const LOAD_COPY = {
     working: code => code ? "Loading room "+esc(code)+"..." : "Loading room...",
     failed: code => code ? "We couldn't load room "+esc(code)+"." : "We couldn't load this room."
   },
-  game:{working: () => "Loading game...", failed: () => "We couldn't load the game."},
   waking:{working: () => "Waking things up. This can take a few seconds.", failed: () => "We couldn't connect."}
 };
 function loadingPage(){
@@ -634,7 +633,7 @@ function rail(){
     '<span class="grp"><span class="glab">Guess</span>'+b("Previous skipped",v==="guess"&&S.guess.prevSkipped,"guessskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Reveal</span>'+b("Word card",v==="reveal"&&S.rev.i===0,"rev","0")+b("A drawing",v==="reveal"&&S.rev.i===1,"rev","1")+b("Last page",v==="reveal"&&S.rev.i===5,"rev","5")+b("Last book",v==="reveal"&&S.rev.book===PEOPLE.length-1,"revbook","toggle")+b("Skipped page",v==="reveal"&&S.rev.skipped,"revskip","toggle")+'</span>'+
     '<span class="grp"><span class="glab">Banner</span>'+b("None",!S.banner,"banner","")+b("Reconnecting",S.banner==="reconnecting","banner","reconnecting")+'</span>'+
-    '<span class="grp"><span class="glab">Loading page</span>'+b("None",!S.load,"load","")+b("Room",!!S.load&&S.load.kind==="room"&&!S.load.failed,"load","room")+b("Waking up",!!S.load&&S.load.kind==="waking","load","waking")+b("Game",!!S.load&&S.load.kind==="game","load","game")+b("Stuck",!!S.load&&S.load.failed,"load","stuck")+'</span>'+
+    '<span class="grp"><span class="glab">Loading page</span>'+b("None",!S.load,"load","")+b("Room",!!S.load&&S.load.kind==="room"&&!S.load.failed,"load","room")+b("Waking up",!!S.load&&S.load.kind==="waking","load","waking")+b("Stuck",!!S.load&&S.load.failed,"load","stuck")+'</span>'+
     '<span class="grp"><span class="glab">Theme</span>'+b("Auto",S.theme==="auto","theme","auto")+b("Light",S.theme==="light","theme","light")+b("Dark",S.theme==="dark","theme","dark")+'</span>'+
     '<span class="sp"></span><span class="pnote">'+esc(REF)+' &middot; clickable, not connected to anything</span>';
 }
@@ -689,7 +688,6 @@ document.addEventListener("click", ev => {
       S.load = a==="" ? null
         : a==="room" ? {kind:"room", code:"KQFM", failed:false}
         : a==="waking" ? {kind:"waking", code:null, failed:false}
-        : a==="game" ? {kind:"game", code:null, failed:false}
         : {kind:"room", code:"KQFM", failed:true};
       return render();
     }
